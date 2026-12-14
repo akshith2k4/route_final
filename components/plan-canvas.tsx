@@ -17,7 +17,6 @@ import { PlanHeader } from "./plan/plan-header";
 import { PlanSidebar } from "./plan/plan-sidebar";
 import { PlanMapStage } from "./plan/plan-map-stage";
 import { PlanInspector } from "./plan/plan-inspector";
-import { PlanStatusBar } from "./plan/plan-statusbar";
 import { PlanSaveAsDialog } from "./plan/plan-save-as-dialog";
 import { PlanToast } from "./plan/plan-toast";
 import { workspace } from "./ui/plan-styles";
@@ -227,30 +226,6 @@ export default function PlanCanvas({
       ),
     [day2Computation.routes],
   );
-  const depotTotals = useMemo(
-    () =>
-      depots.map((depot) => {
-        const routes = viewPlan.routes.filter(
-          (route) => routeDepotId(plan, route) === depot.id,
-        );
-        return {
-          depot,
-          routeCount: routes.length,
-          bags: routes.reduce(
-            (sum, route) =>
-              sum + (computedById.get(route.route_id)?.total_bags ?? 0),
-            0,
-          ),
-          rooms: routes.reduce(
-            (sum, route) =>
-              sum + (computedById.get(route.route_id)?.total_rooms ?? 0),
-            0,
-          ),
-        };
-      }),
-    [computedById, depots, plan, viewPlan],
-  );
-
   const selectedRoute =
     viewPlan.routes.find((route) => route.route_id === selectedRouteId) ??
     null;
@@ -341,15 +316,6 @@ export default function PlanCanvas({
     day2Computation.issues,
     view,
   ]);
-
-  const errors = viewIssues.filter(
-    (issue) => issue.severity === "error",
-  );
-  const warnings = viewIssues.filter(
-    (issue) => issue.severity === "warning",
-  );
-  const healthTone =
-    errors.length > 0 ? "error" : warnings.length > 0 ? "warn" : "ok";
 
   const issuesByRoute = useMemo(() => {
     const map = new Map<string, PlanIssue[]>();
@@ -830,9 +796,7 @@ export default function PlanCanvas({
   ]);
 
   const revealInspector = useCallback(() => {
-    if (window.matchMedia("(max-width: 980px)").matches) {
-      setInspectorOpen(true);
-    }
+    setInspectorOpen(true);
   }, []);
 
   const changeMode = useCallback(
@@ -900,9 +864,12 @@ export default function PlanCanvas({
     (routeId: string) => {
       setSelectedRouteId(routeId);
       setSelectedStopId(null);
-      revealInspector();
+      // Board clicks only expand/select in place; the summary drawer opens
+      // on explicit request (map click or "Route summary" button), except
+      // in warehouse mode where the inspector is the working surface.
+      if (mode === "warehouse") revealInspector();
     },
-    [revealInspector],
+    [mode, revealInspector],
   );
 
   const selectStop = useCallback(
@@ -917,9 +884,17 @@ export default function PlanCanvas({
         .find((route) => route.route_id === routeId)
         ?.stops.find((candidate) => candidate.hotel_id === hotelId);
       if (stop) mapRef.current?.focusStop(stop.lat, stop.lon);
+    },
+    [mode, selectRoute],
+  );
+
+  const openRouteSummary = useCallback(
+    (routeId: string) => {
+      setSelectedRouteId(routeId);
+      setSelectedStopId(null);
       revealInspector();
     },
-    [mode, revealInspector, selectRoute],
+    [revealInspector],
   );
 
   const handleReorder = useCallback(
@@ -961,9 +936,8 @@ export default function PlanCanvas({
       setSelectedRouteId(targetRouteId);
       setSelectedStopId(hotelId);
       mapRef.current?.focusStop(stop.lat, stop.lon);
-      revealInspector();
     },
-    [commit, matrix, notify, revealInspector],
+    [commit, matrix, notify],
   );
 
   const moveWithinRoute = useCallback(
@@ -1804,20 +1778,6 @@ export default function PlanCanvas({
     [dragState, endDrag, handleMove, handleReorder],
   );
 
-  const focusIssue = useCallback((issue: PlanIssue) => {
-    if (!issue.route_id) return;
-    setSelectedRouteId(issue.route_id);
-    if (issue.stop_id) {
-      setSelectedStopId(issue.stop_id);
-      const stop = planRef.current.routes
-        .find((route) => route.route_id === issue.route_id)
-        ?.stops.find((candidate) => candidate.hotel_id === issue.stop_id);
-      if (stop) mapRef.current?.focusStop(stop.lat, stop.lon);
-    } else {
-      setSelectedStopId(null);
-    }
-  }, []);
-
   const moveTargets = selectedRoute
     ? plan.routes.filter((route) => route.route_id !== selectedRoute.route_id)
     : [];
@@ -1854,9 +1814,7 @@ export default function PlanCanvas({
           planSwitching={planSwitching}
           mode={mode}
           view={view}
-          viewLabel={viewLabel}
           viewCounts={viewCounts}
-          totalHotelsCount={computation.totals.hotels}
           computedById={computedById}
           depots={depots}
           selectedRouteId={selectedRouteId}
@@ -1895,6 +1853,7 @@ export default function PlanCanvas({
           onOptimizeRoute={handleOptimizeRoute}
           onDeleteRoute={handleDeleteRoute}
           onAssignDepot={handleAssignDepot}
+          onOpenRouteSummary={openRouteSummary}
         />
 
         <PlanMapStage
@@ -1910,7 +1869,6 @@ export default function PlanCanvas({
           geometries={geometries}
           regions={regions}
           hexMap={hexMap}
-          inspectorOpen={inspectorOpen}
           view={view}
           viewLabel={viewLabel}
           selectedRoute={selectedRoute ?? null}
@@ -1919,9 +1877,14 @@ export default function PlanCanvas({
           totalHotels={computation.totals.hotels}
           totalRooms={computation.totals.rooms}
           plan={plan}
-          onSelectRoute={selectRoute}
-          onSelectStop={selectStop}
-          onToggleInspector={() => setInspectorOpen((curr) => !curr)}
+          onSelectRoute={(routeId) => {
+            selectRoute(routeId);
+            revealInspector();
+          }}
+          onSelectStop={(routeId, hotelId) => {
+            selectStop(routeId, hotelId);
+            revealInspector();
+          }}
         />
 
         <PlanInspector
@@ -1949,16 +1912,11 @@ export default function PlanCanvas({
           otherRoutesOnVehicle={otherRoutesOnVehicle}
           moveTargets={moveTargets}
           computedById={computedById}
-          issuesByRoute={issuesByRoute}
-          viewIssues={viewIssues}
-          errors={errors}
-          warnings={warnings}
           onSelectStopDays={handleSetStopDays}
           onMoveWithinRoute={moveWithinRoute}
           onMoveStopToRoute={handleMove}
           onFocusStop={(lat, lon) => mapRef.current?.focusStop(lat, lon)}
           onFocusRoute={(routeId) => mapRef.current?.focusRoute(routeId)}
-          onFocusIssue={focusIssue}
           onAssignDepot={handleAssignDepot}
           onAssignVehicle={handleAssignVehicle}
           onSetLaundry={handleSetLaundry}
@@ -1972,32 +1930,6 @@ export default function PlanCanvas({
           }}
         />
       </main>
-
-      <PlanStatusBar
-        routeCount={plan.routes.length}
-        hotelCount={computation.totals.hotels}
-        bags={computation.totals.bags}
-        rooms={computation.totals.rooms}
-        distanceKm={computation.totals.distance_km}
-        shiftStartMin={plan.shift.start_min}
-        shiftEndMin={plan.shift.end_min}
-        depotTotals={depotTotals}
-        isSyncing={updatingRoutes.size > 0}
-        errorCount={errors.length}
-        warningCount={warnings.length}
-        healthTone={healthTone}
-        healthLabel={
-          errors.length > 0
-            ? `${errors.length} error${errors.length === 1 ? "" : "s"} · ${warnings.length} warning${warnings.length === 1 ? "" : "s"}`
-            : warnings.length > 0
-              ? `${warnings.length} warning${warnings.length === 1 ? "" : "s"} to review`
-              : isDailyView
-                ? "Daily core view"
-                : isAllView
-                  ? "All day trips within capacity"
-                  : "All routes within capacity"
-        }
-      />
 
       <PlanSaveAsDialog
         open={saveAsOpen}

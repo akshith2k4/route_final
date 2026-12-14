@@ -1,12 +1,13 @@
 "use client";
 
-import { Fragment, type DragEvent } from "react";
+import { Fragment, useEffect, useState, type DragEvent } from "react";
 import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
   GripVertical,
   MapPin,
+  PanelRight,
   Plus,
   Trash2,
   Wand2,
@@ -132,6 +133,7 @@ type PlanRouteCardProps = {
     delta: -1 | 1,
   ) => void;
   onOpenAddHotels: (routeId: string) => void;
+  onOpenSummary: (routeId: string) => void;
   onOptimizeRoute: (routeId: string) => void;
   onDeleteRoute: (routeId: string) => void;
 };
@@ -168,10 +170,17 @@ export function PlanRouteCard({
   onSetStopDays,
   onMoveWithinRoute,
   onOpenAddHotels,
+  onOpenSummary,
   onOptimizeRoute,
   onDeleteRoute,
 }: PlanRouteCardProps) {
   const tone = capacityTone(computed?.total_bags ?? 0, route);
+  const [expanded, setExpanded] = useState(() => isSelected);
+
+  // Selecting the route elsewhere (map, inspector) reveals its hotels too.
+  useEffect(() => {
+    if (isSelected) setExpanded(true);
+  }, [isSelected]);
 
   return (
     <section
@@ -191,8 +200,13 @@ export function PlanRouteCard({
       <button
         type="button"
         className={routeHead}
-        onClick={() => onSelectRoute(route.route_id)}
+        onClick={() => {
+          onSelectRoute(route.route_id);
+          setExpanded((value) => !value);
+        }}
         aria-pressed={isSelected}
+        aria-expanded={expanded}
+        title={expanded ? "Hide hotels" : "Show hotels"}
       >
         <span className={routeDot} style={{ background: route.color }} />
         <span className={routeTitle}>
@@ -222,6 +236,14 @@ export function PlanRouteCard({
             {isUpdating ? " · updating path…" : ""}
             {isDropBlocked ? " · not enough capacity" : ""}
           </span>
+        </span>
+        <span
+          className={`flex-none text-muted transition-transform duration-150 ${
+            expanded ? "" : "-rotate-90"
+          }`}
+          aria-hidden="true"
+        >
+          <ChevronDown size={15} />
         </span>
       </button>
 
@@ -260,7 +282,7 @@ export function PlanRouteCard({
       ))}
 
       {/* Custom Route Tools */}
-      {isAllView && route.is_custom && (
+      {expanded && isAllView && route.is_custom && (
         <div className={routeTools}>
           <button
             type="button"
@@ -301,6 +323,7 @@ export function PlanRouteCard({
       )}
 
       {/* Stop Items */}
+      {expanded && (
       <div className={routeStops}>
         {route.stops.length === 0 && (
           <div className={routeEmpty}>
@@ -425,7 +448,17 @@ export function PlanRouteCard({
         {dropLineIndex === route.stops.length && (
           <div className={dropLine} />
         )}
+        <button
+          type="button"
+          className="mt-[7px] inline-flex items-center justify-center gap-1.5 h-[29px] rounded-md border border-line bg-paper text-[11px] font-bold text-ink-soft transition-colors hover:border-line-strong hover:bg-bone hover:text-ink"
+          onClick={() => onOpenSummary(route.route_id)}
+          title="Open route summary"
+        >
+          <PanelRight size={12} />
+          Route summary
+        </button>
       </div>
+      )}
     </section>
   );
 }

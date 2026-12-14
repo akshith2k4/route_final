@@ -29,6 +29,7 @@ import { SummaryCard } from "./ui/summary-card";
 import { Notice } from "./ui/notice";
 import { cn } from "./ui/cn";
 import CitySwitcher from "./city-switcher";
+import GoogleHotelSearch from "./google-hotel-search";
 import {
   addressHint,
   addressRow,
@@ -448,7 +449,7 @@ export default function HotelsDashboard({
     <div className={`plan-app [display:flex] [flex-direction:column] [width:100%] [height:100svh] [min-height:0] [overflow:hidden] [background:var(--bone)] hotels-app`}>
       <header className={`topbar [position:relative] [z-index:40] [display:grid] [flex:0_0_auto] [grid-template-columns:1fr_auto_1fr] [align-items:center] [gap:18px] [height:66px] [padding:0_22px] [border-bottom:1px_solid_var(--line)] [background:rgba(247,_243,_235,_0.94)] [backdrop-filter:blur(14px)] max-[900px]:[grid-template-columns:1fr_auto] max-[760px]:[position:sticky] max-[760px]:[top:0] max-[760px]:[grid-template-columns:1fr_auto] max-[760px]:[gap:10px] max-[760px]:[height:60px] max-[760px]:[padding:0_16px] max-[560px]:[height:58px] max-[560px]:[padding:0_12px] plan-topbar [grid-template-columns:auto_minmax(0,_1fr)_auto] [height:64px] [gap:20px]`}>
         <div className="flex min-w-0 items-center gap-3 justify-self-start">
-        <Link className={`brand [display:inline-flex] [align-items:center] [justify-self:start] [gap:10px] [min-width:0] [border-radius:10px] [text-align:left] max-[560px]:[gap:8px]`} href={`/${cityId}`} aria-label="Back to the coverage atlas">
+        <Link className={`brand [display:inline-flex] [align-items:center] [justify-self:start] [gap:10px] [min-width:0] [border-radius:10px] [text-align:left] max-[560px]:[gap:8px]`} href={`/${cityId}`} aria-label="Back to plan canvas">
           <span className={`brand-mark [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:var(--ink)] [color:var(--cream)] [box-shadow:inset_0_0_0_1px_rgba(255,_255,_255,_0.07)] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#25382d] [.brand:hover_&]:[transform:translateY(-1px)] [&_svg]:[width:21px] [&_svg]:[height:21px] max-[560px]:[width:32px] max-[560px]:[height:32px]`} aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
               <path
@@ -703,26 +704,53 @@ export default function HotelsDashboard({
               {editingId ? "Update hotel details" : "Add a hotel"}
             </h2>
             <p className="dialog-lede">
-              This updates the hotel master used by the coverage atlas and
+              This updates the hotel master used by the plan canvas and
               optimizer. Daily bags apply when the hotel runs every day; alternate-day
               bags apply when it runs on Day 1 only or Day 2 only.
             </p>
 
             <label className={dialogField}>
               <span>Hotel name</span>
-              <input
-                type="text"
-                value={form.name}
-                maxLength={120}
-                placeholder="e.g. ARAMA SUITES"
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    name: event.target.value,
-                  }))
-                }
-                autoFocus
-              />
+              {editingId ? (
+                <input
+                  type="text"
+                  value={form.name}
+                  maxLength={120}
+                  placeholder="e.g. ARAMA SUITES"
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      name: event.target.value,
+                    }))
+                  }
+                  autoFocus
+                />
+              ) : (
+                <>
+                  <GoogleHotelSearch
+                    cityId={cityId}
+                    value={form.name}
+                    placeholder="Search Google hotels, e.g. Taj Yeshwantpur"
+                    autoFocus
+                    onChange={(next) =>
+                      setForm((current) => ({ ...current, name: next }))
+                    }
+                    onSelectPlace={(place) =>
+                      setForm((current) => ({
+                        ...current,
+                        name: place.name,
+                        address: place.address,
+                        latitude: String(place.lat),
+                        longitude: String(place.lon),
+                      }))
+                    }
+                  />
+                  <small className={addressHint}>
+                    Start typing and pick the hotel from Google — address and
+                    coordinates fill in automatically.
+                  </small>
+                </>
+              )}
             </label>
 
             <label className={dialogField}>

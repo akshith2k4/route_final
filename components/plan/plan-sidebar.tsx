@@ -34,20 +34,13 @@ import {
   dayFilter,
   dayFilterButton,
   dayFilterButtonActive,
-  eyebrow,
-  eyebrowDot,
-  legendLine,
-  legendLineSolid,
-  legendRegion,
   modeButton,
   modeButtonActive,
   modeSwitchSidebar,
   newRoute,
   newRouteGhost,
   sidebar,
-  sidebarFoot,
   sidebarHead,
-  sidebarHeadActions,
   sidebarHeadTools,
   sidebarHint,
   sidebarRoutes,
@@ -78,9 +71,7 @@ type PlanSidebarProps = {
   planSwitching: boolean;
   mode: PlanMode;
   view: PlanView;
-  viewLabel: string;
   viewCounts: Record<PlanView, number>;
-  totalHotelsCount: number;
   computedById: Map<
     string,
     {
@@ -139,6 +130,7 @@ type PlanSidebarProps = {
     delta: -1 | 1,
   ) => void;
   onOpenAddHotels: (routeId: string) => void;
+  onOpenRouteSummary: (routeId: string) => void;
   onOptimizeRoute: (routeId: string) => void;
   onDeleteRoute: (routeId: string) => void;
   onAssignDepot: (routeId: string, depotId: string) => void;
@@ -153,9 +145,7 @@ export function PlanSidebar({
   planSwitching,
   mode,
   view,
-  viewLabel,
   viewCounts,
-  totalHotelsCount,
   computedById,
   depots,
   selectedRouteId,
@@ -184,6 +174,7 @@ export function PlanSidebar({
   onSetStopDays,
   onMoveWithinRoute,
   onOpenAddHotels,
+  onOpenRouteSummary,
   onOptimizeRoute,
   onDeleteRoute,
   onAssignDepot,
@@ -225,38 +216,28 @@ export function PlanSidebar({
 
       {/* Sidebar Head */}
       <div className={sidebarHead}>
-        <div>
-          <span className={eyebrow}>
-            <span className={eyebrowDot} />
-            {mode === "plan"
-              ? `${viewLabel} · ${viewPlan.routes.length} routes · ${totalHotelsCount} stops`
-              : `${depots.length} warehouses · ${plan.routes.length} routes`}
-          </span>
-          <h2 className={sidebarTitle}>
-            {mode === "plan" ? "Route board" : "Warehouse board"}
-          </h2>
-        </div>
+        <h2 className={sidebarTitle}>
+          {mode === "plan" ? "Route board" : "Warehouse board"}
+        </h2>
         <div className={sidebarHeadTools}>
           {mode === "plan" ? (
             <>
-              <div className={sidebarHeadActions}>
-                <button
-                  type="button"
-                  className={newRoute}
-                  onClick={onOpenCreateRoute}
-                >
-                  <Plus size={12} />
-                  New route
-                </button>
-                <button
-                  type="button"
-                  className={newRouteGhost}
-                  onClick={onOpenNewHotel}
-                >
-                  <Hotel size={12} />
-                  New hotel
-                </button>
-              </div>
+              <button
+                type="button"
+                className={newRoute}
+                onClick={onOpenCreateRoute}
+              >
+                <Plus size={12} />
+                New route
+              </button>
+              <button
+                type="button"
+                className={newRouteGhost}
+                onClick={onOpenNewHotel}
+              >
+                <Hotel size={12} />
+                New hotel
+              </button>
               <button
                 type="button"
                 className={newRouteGhost}
@@ -414,6 +395,7 @@ export function PlanSidebar({
                 onSetStopDays={onSetStopDays}
                 onMoveWithinRoute={onMoveWithinRoute}
                 onOpenAddHotels={onOpenAddHotels}
+                onOpenSummary={onOpenRouteSummary}
                 onOptimizeRoute={onOptimizeRoute}
                 onDeleteRoute={onDeleteRoute}
               />
@@ -470,21 +452,6 @@ export function PlanSidebar({
         </div>
       )}
 
-      {/* Sidebar Footer */}
-      <div className={sidebarFoot}>
-        <span>
-          <span className={legendLine} />
-          Dashed = refreshing
-        </span>
-        <span>
-          <span className={legendLineSolid} />
-          Solid = OSRM path
-        </span>
-        <span>
-          <span className={legendRegion} />
-          H3 region boundary
-        </span>
-      </div>
     </aside>
   );
 }

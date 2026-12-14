@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  AlertTriangle,
   ChevronDown,
   ChevronUp,
   MapPin,
@@ -16,7 +15,6 @@ import type {
   Plan,
   PlanDay,
   PlanDepot,
-  PlanIssue,
   PlanLaundry,
   PlanRoute,
   PlanStop,
@@ -56,8 +54,6 @@ import {
   inspectorDangerButton,
   inspectorEmpty,
   inspectorHead,
-  inspectorHealth,
-  inspectorHealthHead,
   inspectorLede,
   inspectorNote,
   inspectorNoteWarning,
@@ -67,9 +63,6 @@ import {
   inspectorSection,
   inspectorTitle,
   inspectorWideButton,
-  issue as issueClass,
-  issueError,
-  issues,
   metric,
   metrics,
   mutedText,
@@ -139,10 +132,6 @@ type PlanInspectorProps = {
   otherRoutesOnVehicle: PlanRoute[];
   moveTargets: PlanRoute[];
   computedById: Map<string, { total_bags: number }>;
-  issuesByRoute: Map<string, PlanIssue[]>;
-  viewIssues: PlanIssue[];
-  errors: PlanIssue[];
-  warnings: PlanIssue[];
   onSelectStopDays: (hotelId: string, days: PlanDay[]) => void;
   onMoveWithinRoute: (
     routeId: string,
@@ -152,7 +141,6 @@ type PlanInspectorProps = {
   onMoveStopToRoute: (hotelId: string, targetRouteId: string) => void;
   onFocusStop: (lat: number, lon: number) => void;
   onFocusRoute: (routeId: string) => void;
-  onFocusIssue: (issue: PlanIssue) => void;
   onAssignDepot: (routeId: string, depotId: string) => void;
   onAssignVehicle: (routeId: string, vehicleId: string) => void;
   onSetLaundry: (routeId: string, laundryId: string) => void;
@@ -188,16 +176,11 @@ export function PlanInspector({
   otherRoutesOnVehicle,
   moveTargets,
   computedById,
-  issuesByRoute,
-  viewIssues,
-  errors,
-  warnings,
   onSelectStopDays,
   onMoveWithinRoute,
   onMoveStopToRoute,
   onFocusStop,
   onFocusRoute,
-  onFocusIssue,
   onAssignDepot,
   onAssignVehicle,
   onSetLaundry,
@@ -397,35 +380,6 @@ export function PlanInspector({
               </div>
             )}
 
-            <div className={inspectorSection}>
-              <h3>Route signals</h3>
-              {(issuesByRoute.get(selectedRoute?.route_id ?? "") ?? []).length ===
-              0 ? (
-                <p className={mutedText}>
-                  No capacity or shift issues on this route.
-                </p>
-              ) : (
-                <div className={issues}>
-                  {(
-                    issuesByRoute.get(selectedRoute?.route_id ?? "") ?? []
-                  ).map((issue) => (
-                    <button
-                      key={`${issue.day ?? "plan"}-${issue.code}-${
-                        issue.stop_id ?? "route"
-                      }`}
-                      type="button"
-                      className={
-                        issue.severity === "error" ? issueError : issueClass
-                      }
-                      onClick={() => onFocusIssue(issue)}
-                    >
-                      <AlertTriangle size={12} />
-                      <span>{issue.message}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
           </>
         ) : selectedRoute && selectedComputed ? (
           <>
@@ -824,35 +778,6 @@ export function PlanInspector({
               </div>
             )}
 
-            {/* Route Signals */}
-            <div className={inspectorSection}>
-              <h3>Route signals</h3>
-              {(issuesByRoute.get(selectedRoute.route_id) ?? []).length === 0 ? (
-                <p className={mutedText}>
-                  This route is within capacity and returns before shift end.
-                </p>
-              ) : (
-                <div className={issues}>
-                  {(issuesByRoute.get(selectedRoute.route_id) ?? []).map(
-                    (issue) => (
-                      <button
-                        key={`${issue.day ?? "plan"}-${issue.code}-${
-                          issue.stop_id ?? "route"
-                        }`}
-                        type="button"
-                        className={
-                        issue.severity === "error" ? issueError : issueClass
-                      }
-                        onClick={() => onFocusIssue(issue)}
-                      >
-                        <AlertTriangle size={12} />
-                        <span>{issue.message}</span>
-                      </button>
-                    ),
-                  )}
-                </div>
-              )}
-            </div>
           </>
         ) : (
           /* Empty State */
@@ -870,43 +795,6 @@ export function PlanInspector({
           </div>
         )}
 
-        {/* Global Plan Health Card */}
-        <div className={inspectorHealth}>
-          <div className={inspectorHealthHead}>
-            <span>Plan health</span>
-            <span>
-              {errors.length} error{errors.length === 1 ? "" : "s"} ·{" "}
-              {warnings.length} warning{warnings.length === 1 ? "" : "s"}
-            </span>
-          </div>
-          <div className={issues}>
-            {isDailyView && (
-              <p className={mutedText}>
-                Daily core is shared by both days. Capacity and shift checks run
-                on Day 1 and Day 2.
-              </p>
-            )}
-            {viewIssues.length === 0 ? (
-              <p className={mutedText}>No issues found.</p>
-            ) : (
-              viewIssues.slice(0, 8).map((issue) => (
-                <button
-                  key={`${issue.day ?? "plan"}-${issue.code}-${
-                    issue.route_id ?? "plan"
-                  }-${issue.stop_id ?? ""}`}
-                  type="button"
-                  className={
-                    issue.severity === "error" ? issueError : issueClass
-                  }
-                  onClick={() => onFocusIssue(issue)}
-                >
-                  <AlertTriangle size={12} />
-                  <span>{issue.message}</span>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
       </aside>
 
       {/* Scrim backdrop for mobile drawer */}

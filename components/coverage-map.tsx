@@ -11,7 +11,6 @@ import {
 import {
   cellToBoundary,
   cellsToMultiPolygon,
-  latLngToCell,
 } from "h3-js";
 import type * as Leaflet from "leaflet";
 import {
@@ -42,7 +41,7 @@ import {
 } from "../lib/coverage";
 
 type CoverageMapProps = {
-  workspace: "coverage" | "dispatch" | "studio" | "manual";
+  workspace: "dispatch" | "studio" | "manual";
   cityName: string;
   /** Centre of the city, used as the initial map view. */
   center: { lat: number; lon: number };
@@ -98,7 +97,7 @@ function regionStyle(color: string): CSSProperties {
 const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
   function CoverageMap(
     {
-      workspace = "coverage",
+      workspace = "manual",
       cityName,
       center,
       zoom,
@@ -302,7 +301,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
           boundaryLayersRef.current.set(regionId, outlines);
         }
 
-        const hotelLayer = L.layerGroup().addTo(map);
+        const hotelLayer = L.layerGroup();
         hotelLayerRef.current = hotelLayer;
 
         for (const hotel of currentHotels) {
@@ -356,21 +355,6 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
         const dispatchGroup = L.layerGroup().addTo(map);
         dispatchGroupRef.current = dispatchGroup;
 
-        map.on("click", (event) => {
-          if (dataRef.current.workspace !== "coverage") return;
-          let regionId: number | undefined;
-          try {
-            const cell = latLngToCell(
-              event.latlng.lat,
-              event.latlng.lng,
-              dataRef.current.h3Resolution,
-            );
-            regionId = dataRef.current.hexMap[cell];
-          } catch {
-            regionId = undefined;
-          }
-          callbacksRef.current.onSelectRegion(regionId ?? null, false);
-        });
 
         setStatus("ready");
 
@@ -388,7 +372,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
       }
 
       initialise().catch((error: unknown) => {
-        console.error("Could not initialise the coverage map", error);
+        console.error("Could not initialise the map", error);
         if (!cancelled) setStatus("error");
       });
 
@@ -469,18 +453,6 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
       }
     }, [status, workspace, selectedRegion, hoveredRegion]);
 
-    useEffect(() => {
-      if (status !== "ready") return;
-      const map = mapRef.current;
-      const layer = hotelLayerRef.current;
-      if (!map || !layer) return;
-
-      if (workspace === "coverage" && hotelsVisible) {
-        if (!map.hasLayer(layer)) layer.addTo(map);
-      } else if (map.hasLayer(layer)) {
-        map.removeLayer(layer);
-      }
-    }, [status, workspace, hotelsVisible]);
 
     /* Render Dispatch Routes, Depot and Stop Markers */
     useEffect(() => {
@@ -807,14 +779,14 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
           ref={containerRef}
           className={`coverage-map [position:absolute] [inset:0] [z-index:0] [background:var(--map-bg)]`}
           role="application"
-          aria-label={`Map of LinenGrass hotel coverage across ${regions.length} ${cityName} regions`}
+          aria-label={`Map of LinenGrass routes across ${regions.length} ${cityName} regions`}
         />
 
         {status === "loading" && (
           <div className={`map-skeleton [position:absolute] [inset:0] [z-index:20] [display:grid] [place-items:center] [background-color:#ece6d9] [background-image:radial-gradient(_rgba(24,_36,_30,_0.13)_0.8px,_transparent_0.8px_)] [background-size:20px_20px]`} aria-hidden="true">
             <div className={`map-skeleton__card [display:flex] [align-items:center] [gap:10px] [padding:12px_15px] [border:1px_solid_var(--line)] [border-radius:10px] [background:var(--paper)] [box-shadow:0_8px_28px_rgba(24,_36,_30,_0.1)] [color:var(--muted)] [font-size:10.5px] [font-weight:500]`}>
               <span className={`spinner [width:13px] [height:13px] [border:2px_solid_var(--line-strong)] [border-top-color:var(--green)] [border-radius:50%] [animation:spin_0.8s_linear_infinite]`} />
-              Plotting the coverage footprint
+              Plotting the route footprint
             </div>
           </div>
         )}
@@ -943,40 +915,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
           </button>
         </div>
 
-        {workspace === "coverage" ? (
-          <div className={`map-legend [position:absolute] [bottom:16px] [left:16px] [z-index:6] [width:202px] [padding:10px_11px_9px] [border:1px_solid_var(--line-strong)] [border-radius:11px] [background:rgba(251,_248,_241,_0.94)] [box-shadow:0_8px_26px_rgba(24,_36,_30,_0.13)] [backdrop-filter:blur(10px)] max-[760px]:[display:none]`} aria-label="Region legend">
-            <div className={`map-legend__head [display:flex] [align-items:center] [justify-content:space-between] [gap:8px] [margin-bottom:6px] [color:var(--muted)] [font-size:7.5px] [font-weight:700] [letter-spacing:0.1em] [text-transform:uppercase]`}>
-              <span>Coverage footprint</span>
-              <span className={`map-legend__res [padding:1px_4px] [border:1px_solid_var(--line)] [border-radius:3px] [color:var(--faint)] [font-family:var(--font-mono)] [font-size:7px] [font-weight:500] [letter-spacing:0.01em] [text-transform:none]`}>H3 · R7</span>
-            </div>
-            {regions.map((region) => (
-              <button
-                type="button"
-                key={region.id}
-                className={`map-legend__row [display:grid] [grid-template-columns:9px_25px_minmax(0,_1fr)_auto] [gap:6px] [align-items:center] [width:100%] [padding:4px_3px] [border-radius:5px] [text-align:left] [transition:background_130ms_ease] hover:[background:var(--bone)]`}
-                data-proposed={region.route_status === "Proposed"}
-                style={regionStyle(region.color)}
-                onClick={() => onSelectRegion(region.id, true)}
-                onMouseEnter={() => onHoverRegion(region.id)}
-                onMouseLeave={() => onHoverRegion(null)}
-                aria-label={`${region.code} ${region.short_name}, ${region.route_status}`}
-              >
-                <span className={`map-legend__dot [width:7px] [height:7px] [border-radius:2px] [background:var(--c)] [box-shadow:inset_0_0_0_1px_rgba(0,_0,_0,_0.09)] [.map-legend__row[data-proposed="true"]_&]:[border:1.5px_solid_var(--c)] [.map-legend__row[data-proposed="true"]_&]:[background:transparent]`} />
-                <span className={`map-legend__code [color:var(--faint)] [font-family:var(--font-mono)] [font-size:8px] [font-weight:600]`}>{region.code}</span>
-                <span className={`map-legend__name [overflow:hidden] [color:var(--ink-soft)] [font-size:9px] [font-weight:600] [text-overflow:ellipsis] [white-space:nowrap]`}>
-                  {region.map_label || region.short_name}
-                </span>
-                <span className={`map-legend__count [color:var(--faint)] [font-family:var(--font-mono)] [font-size:8px] [font-variant-numeric:tabular-nums]`}>
-                  {hotels.filter((hotel) => hotel.region === region.id).length}
-                </span>
-              </button>
-            ))}
-            <div className={`map-legend__foot [display:flex] [justify-content:space-between] [gap:8px] [margin-top:6px] [padding-top:6px] [border-top:1px_solid_var(--line)] [color:var(--faint)] [font-size:7px] [letter-spacing:0.02em]`}>
-              <span>{hotels.length} hotels</span>
-              <span>R1 is proposed</span>
-            </div>
-          </div>
-        ) : (
+        {
           <div className={`map-legend [position:absolute] [bottom:16px] [left:16px] [z-index:6] [width:202px] [padding:10px_11px_9px] [border:1px_solid_var(--line-strong)] [border-radius:11px] [background:rgba(251,_248,_241,_0.94)] [box-shadow:0_8px_26px_rgba(24,_36,_30,_0.13)] [backdrop-filter:blur(10px)] max-[760px]:[display:none] map-legend--dispatch [max-width:240px]`} aria-label="Dispatch legend">
             <div className={`map-legend__head [display:flex] [align-items:center] [justify-content:space-between] [gap:8px] [margin-bottom:6px] [color:var(--muted)] [font-size:7.5px] [font-weight:700] [letter-spacing:0.1em] [text-transform:uppercase]`}>
               <span>
@@ -1025,7 +964,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
               </span>
             </div>
           </div>
-        )}
+        }
 
         {activeHotel && activeMeta ? (
           <div className={`map-card [position:absolute] [top:58px] [left:16px] [z-index:7] [width:318px] [padding:14px] [border:1px_solid_var(--line-strong)] [border-radius:12px] [background:rgba(255,_253,_247,_0.97)] [box-shadow:0_14px_40px_rgba(24,_36,_30,_0.18)] [animation:card-in_200ms_ease_both] [backdrop-filter:blur(12px)] max-[760px]:[top:auto] max-[760px]:[right:12px] max-[760px]:[bottom:12px] max-[760px]:[left:12px] max-[760px]:[width:auto] max-[760px]:[max-height:calc(100%_-_74px)] max-[760px]:[overflow-y:auto] max-[560px]:[padding:13px]`}>
@@ -1085,7 +1024,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
             </div>
             <div className={`map-card__title [margin-top:8px] [color:var(--ink)] [font-size:14.5px] [font-weight:600] [letter-spacing:-0.02em] [line-height:1.26] max-[560px]:[font-size:14px]`}>
               {pinned.inside
-                ? "Inside the coverage footprint"
+                ? "Inside the mapped footprint"
                 : "Outside the footprint"}
             </div>
             <div className={`map-card__coords [margin-top:4px] [color:var(--muted)] [font-family:var(--font-mono)] [font-size:9.5px] [letter-spacing:0.01em]`}>

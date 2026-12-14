@@ -212,7 +212,7 @@ export const formError =
    -------------------------------------------------------------------------- */
 
 export const workspace =
-  "flex-1 grid [grid-template-areas:'sidebar_map_inspector'] grid-cols-[minmax(320px,376px)_minmax(0,1fr)_minmax(286px,330px)] min-h-0 max-[1240px]:grid-cols-[minmax(296px,336px)_minmax(0,1fr)_minmax(268px,300px)] max-[980px]:[grid-template-areas:'sidebar_map'] max-[980px]:grid-cols-[minmax(296px,336px)_minmax(0,1fr)] max-[780px]:[grid-template-areas:'map'_'sidebar'] max-[780px]:grid-rows-[minmax(0,42%)_minmax(0,1fr)] max-[780px]:grid-cols-[minmax(0,1fr)]";
+  "flex-1 grid [grid-template-areas:'sidebar_map'] grid-cols-[minmax(320px,376px)_minmax(0,1fr)] min-h-0 max-[1240px]:grid-cols-[minmax(296px,336px)_minmax(0,1fr)] max-[780px]:[grid-template-areas:'map'_'sidebar'] max-[780px]:grid-rows-[minmax(0,42%)_minmax(0,1fr)] max-[780px]:grid-cols-[minmax(0,1fr)]";
 
 /* --------------------------------------------------------------------------
    Route board (left rail)
@@ -234,18 +234,15 @@ export const switcherSave =
   "inline-flex items-center gap-1 h-[30px] px-2 border border-line rounded-[7px] bg-paper text-ink-soft text-[8.5px] font-bold whitespace-nowrap transition-colors hover:bg-bone hover:text-ink";
 
 export const sidebarHead =
-  "flex flex-none items-start justify-between gap-2.5 px-[18px] pt-[18px] pb-[13px] border-b border-line max-[780px]:px-[15px] max-[780px]:pt-[13px] max-[780px]:pb-2.5";
+  "flex flex-none flex-col gap-[9px] px-[18px] pt-[13px] pb-[11px] border-b border-line max-[780px]:px-[15px] max-[780px]:pt-[11px] max-[780px]:pb-2.5";
 
 export const sidebarTitle =
-  "mt-[3px] font-serif text-[22px] font-normal leading-none tracking-[-0.01em] max-[780px]:text-[19px]";
+  "font-serif text-[22px] font-normal leading-none tracking-[-0.01em] max-[780px]:text-[19px]";
 
 export const sidebarHint =
-  "inline-flex items-center gap-1 mt-[3px] text-faint text-[9px] font-medium whitespace-nowrap max-[780px]:hidden";
+  "inline-flex items-center gap-1 ml-auto text-faint text-[9px] font-medium whitespace-nowrap max-[780px]:hidden";
 
-export const sidebarHeadTools =
-  "flex flex-none flex-col items-end gap-[7px] max-[780px]:gap-[5px]";
-
-export const sidebarHeadActions = "flex flex-wrap justify-end gap-1.5";
+export const sidebarHeadTools = "flex flex-wrap items-center gap-1.5";
 
 export const newRoute =
   "inline-flex items-center gap-1 h-[26px] px-[9px] rounded-[7px] bg-ink text-cream text-[9px] font-bold tracking-[-0.005em] whitespace-nowrap transition-colors hover:bg-[#273a2f] max-[780px]:h-6 max-[780px]:px-2";
@@ -480,28 +477,28 @@ export const mapStatusCard =
    -------------------------------------------------------------------------- */
 
 export const inspector =
-  "relative flex [grid-area:inspector] flex-col min-w-0 min-h-0 overflow-y-auto border-l border-line bg-paper overscroll-contain max-[980px]:fixed max-[980px]:top-16 max-[980px]:right-0 max-[980px]:bottom-[38px] max-[980px]:z-20 max-[980px]:w-[min(340px,88vw)] max-[980px]:border-l-line-strong max-[980px]:shadow-[-18px_0_44px_rgba(24,36,30,0.18)] max-[980px]:transition-[transform,visibility] max-[980px]:duration-[220ms] max-[780px]:top-[58px]";
+  "fixed top-16 right-0 bottom-0 z-20 flex w-[min(340px,88vw)] flex-col min-w-0 min-h-0 overflow-y-auto border-l border-line-strong bg-paper shadow-[-18px_0_44px_rgba(24,36,30,0.18)] transition-[transform,visibility] duration-[220ms] overscroll-contain max-[780px]:top-[58px]";
 
 export const inspectorClosed =
-  "max-[980px]:invisible max-[980px]:translate-x-[102%]";
+  "invisible translate-x-[102%]";
 
 export const inspectorOpenClass =
-  "max-[980px]:visible max-[980px]:translate-x-0";
+  "visible translate-x-0";
 
 export const inspectorClose =
-  "hidden max-[980px]:absolute max-[980px]:top-[11px] max-[980px]:right-[11px] max-[980px]:z-[2] max-[980px]:grid max-[980px]:w-[26px] max-[980px]:h-[26px] max-[980px]:place-items-center max-[980px]:border max-[980px]:border-line max-[980px]:rounded-md max-[980px]:bg-paper max-[980px]:text-muted max-[980px]:transition-colors max-[980px]:hover:bg-bone max-[980px]:hover:text-ink";
+  "absolute top-[11px] right-[11px] z-[2] grid w-[26px] h-[26px] place-items-center border border-line rounded-md bg-paper text-muted transition-colors hover:bg-bone hover:text-ink";
 
 export const drawerScrim =
-  "hidden max-[980px]:fixed max-[980px]:top-16 max-[980px]:right-0 max-[980px]:bottom-[38px] max-[980px]:left-0 max-[980px]:z-[15] max-[980px]:block max-[980px]:bg-[rgba(24,36,30,0.18)] max-[980px]:transition-opacity max-[980px]:duration-200 max-[980px]:backdrop-blur-[1px] max-[780px]:top-[58px]";
+  "fixed top-16 right-0 bottom-0 left-0 z-[15] block bg-[rgba(24,36,30,0.18)] transition-opacity duration-200 backdrop-blur-[1px] max-[780px]:top-[58px]";
 
 export const drawerScrimClosed =
-  "max-[980px]:opacity-0 max-[980px]:pointer-events-none";
+  "opacity-0 pointer-events-none";
 
 export const drawerScrimOpen =
-  "max-[980px]:opacity-100 max-[980px]:pointer-events-auto";
+  "opacity-100 pointer-events-auto";
 
 export const inspectorHead =
-  "flex-none px-5 pt-[19px] pb-[15px] border-b border-line max-[980px]:pr-11";
+  "flex-none px-5 pt-[19px] pb-[15px] border-b border-line pr-11";
 
 export const inspectorTitle =
   "mt-1.5 font-serif text-2xl font-normal leading-[1.08] tracking-[-0.015em]";

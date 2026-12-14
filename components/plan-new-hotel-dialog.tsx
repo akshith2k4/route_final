@@ -13,6 +13,7 @@ import {
   type Plan,
   type PlanDay,
 } from "../lib/plan";
+import GoogleHotelSearch from "./google-hotel-search";
 import { cn } from "./ui/cn";
 import {
   addressHint,
@@ -78,6 +79,7 @@ export default function PlanNewHotelDialog({
   const [regionId, setRegionId] = useState("");
   const [routeId, setRouteId] = useState(defaultRouteId ?? "");
   const [dayValue, setDayValue] = useState<NewHotelDayValue>(defaultDay);
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [geocodeError, setGeocodeError] = useState<string | null>(null);
   const [geocoding, setGeocoding] = useState(false);
@@ -96,6 +98,7 @@ export default function PlanNewHotelDialog({
     setRegionId("");
     setRouteId(defaultRouteId ?? plan.routes[0]?.route_id ?? "");
     setDayValue(defaultDay);
+    setSelectedPlaceId(null);
     setError(null);
     setGeocodeError(null);
     setGeocoding(false);
@@ -173,6 +176,15 @@ export default function PlanNewHotelDialog({
     `Region ${effectiveRegion}`;
   const routeValid = selectedRoute !== null;
   const nameValid = name.trim().length > 0;
+  const duplicateInPlan =
+    selectedPlaceId !== null &&
+    nameValid &&
+    plan.routes.some((route) =>
+      route.stops.some(
+        (stop) =>
+          stop.name.trim().toLowerCase() === name.trim().toLowerCase(),
+      ),
+    );
   const hasAddress = address.trim().length > 0;
   const valid =
     nameValid &&
@@ -353,14 +365,33 @@ export default function PlanNewHotelDialog({
 
         <label className={dialogField}>
           <span>Hotel name</span>
-          <input
-            type="text"
+          <GoogleHotelSearch
+            cityId={cityId}
             value={name}
-            maxLength={100}
-            placeholder="e.g. New Suites"
-            onChange={(event) => setName(event.target.value)}
+            placeholder="Search Google hotels, e.g. Taj Yeshwantpur"
             autoFocus
+            onChange={(next) => {
+              setName(next);
+              setSelectedPlaceId(null);
+            }}
+            onSelectPlace={(place) => {
+              setName(place.name);
+              setAddress(place.address);
+              setLat(String(place.lat));
+              setLon(String(place.lon));
+              setSelectedPlaceId(place.placeId);
+              setGeocodeError(null);
+            }}
           />
+          <small className={addressHint}>
+            Start typing and pick the hotel from Google — address and
+            coordinates fill in automatically. Typing manually still works.
+          </small>
+          {duplicateInPlan && (
+            <small className="mt-[3px] text-[9px] font-semibold leading-[1.35] text-[#b45309]">
+              A hotel with this name is already on a route in this plan.
+            </small>
+          )}
         </label>
 
         <label className={dialogField}>

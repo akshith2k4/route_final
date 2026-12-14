@@ -1,7 +1,6 @@
 "use client";
 
 import type { RefObject } from "react";
-import { PanelRight } from "lucide-react";
 import PlanCanvasMap, {
   type PlanCanvasMapHandle,
 } from "../plan-canvas-map";
@@ -40,7 +39,6 @@ type PlanMapStageProps = {
   geometries: Record<string, [number, number][]>;
   regions: RegionMeta[];
   hexMap: HexMap;
-  inspectorOpen: boolean;
   view: PlanView;
   viewLabel: string;
   selectedRoute: PlanRoute | null;
@@ -55,7 +53,6 @@ type PlanMapStageProps = {
   plan: Plan;
   onSelectRoute: (routeId: string) => void;
   onSelectStop: (routeId: string, stopId: string) => void;
-  onToggleInspector: () => void;
 };
 
 export function PlanMapStage({
@@ -71,7 +68,6 @@ export function PlanMapStage({
   geometries,
   regions,
   hexMap,
-  inspectorOpen,
   view,
   viewLabel,
   selectedRoute,
@@ -82,7 +78,6 @@ export function PlanMapStage({
   plan,
   onSelectRoute,
   onSelectStop,
-  onToggleInspector,
 }: PlanMapStageProps) {
   return (
     <section className={mapStage} aria-label="Plan map">
@@ -103,27 +98,8 @@ export function PlanMapStage({
         onSelectStop={onSelectStop}
       />
 
-      {/* Floating Toolbar */}
-      <div className="absolute top-4 right-4 z-[6] flex flex-col gap-px p-1 border border-line-strong rounded-xl bg-[#fbf8f1]/95 shadow-lg backdrop-blur-md max-[760px]:top-3 max-[760px]:right-3">
-        <button
-          type="button"
-          className="grid w-8 h-8 place-items-center rounded-lg text-ink-soft bg-bone hover:bg-bone-deep transition-colors"
-          onClick={onToggleInspector}
-          aria-label="Toggle route details"
-          aria-pressed={inspectorOpen}
-          title="Route details"
-        >
-          <PanelRight size={15} />
-        </button>
-        <span className="h-px my-1 mx-1.5 bg-line" />
-        <button
-          type="button"
-          className="grid w-8 h-8 place-items-center rounded-lg text-ink-soft bg-bone hover:bg-bone-deep transition-colors font-bold text-base"
-          onClick={() => mapRef.current?.zoomIn()}
-          aria-label="Zoom in"
-        >
-          +
-        </button>
+      {/* Zoom Controls */}
+      <div className="absolute top-4 right-4 z-[6] flex items-center gap-px p-1 border border-line-strong rounded-xl bg-[#fbf8f1]/95 shadow-lg backdrop-blur-md max-[760px]:top-3 max-[760px]:right-3">
         <button
           type="button"
           className="grid w-8 h-8 place-items-center rounded-lg text-ink-soft bg-bone hover:bg-bone-deep transition-colors font-bold text-base"
@@ -132,10 +108,18 @@ export function PlanMapStage({
         >
           −
         </button>
-        <span className="h-px my-1 mx-1.5 bg-line" />
         <button
           type="button"
-          className="h-8 px-2 rounded-lg text-ink-soft bg-bone hover:bg-bone-deep transition-colors text-[10px] font-semibold whitespace-nowrap"
+          className="grid w-8 h-8 place-items-center rounded-lg text-ink-soft bg-bone hover:bg-bone-deep transition-colors font-bold text-base"
+          onClick={() => mapRef.current?.zoomIn()}
+          aria-label="Zoom in"
+        >
+          +
+        </button>
+        <span className="w-px h-5 mx-1 bg-line" />
+        <button
+          type="button"
+          className="h-8 px-2.5 rounded-lg text-ink-soft bg-bone hover:bg-bone-deep transition-colors text-[11px] font-semibold whitespace-nowrap"
           onClick={() => mapRef.current?.fitPlan()}
         >
           Fit plan
