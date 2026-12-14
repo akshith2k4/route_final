@@ -471,12 +471,12 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
             marker.addTo(stopLayer);
           } else {
             const dot = L.circleMarker([stop.lat, stop.lon], {
-              radius: 3,
+              radius: 5,
               color: "#ffffff",
-              weight: 1,
+              weight: 1.5,
               fillColor: route.color,
-              fillOpacity: 0.42,
-              opacity: 0.55,
+              fillOpacity: 0.95,
+              opacity: 1,
             });
             dot.bindTooltip(
               `<b>${escapeHtml(stop.name)}</b><br/><span style="color:${route.color};font-weight:600">${escapeHtml(
