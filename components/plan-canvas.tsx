@@ -7,10 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
-import PlanAddHotelsDialog from "./plan-add-hotels-dialog";
+import PlanAddHotelsDialog, {
+  type AddHotelSelection,
+} from "./plan-add-hotels-dialog";
 import PlanCreateRouteDialog from "./plan-create-route-dialog";
 import PlanNewFacilityDialog from "./plan-new-facility-dialog";
-import PlanNewHotelDialog from "./plan-new-hotel-dialog";
 import PlanVehiclesDialog from "./plan-vehicles-dialog";
 import { type PlanCanvasMapHandle } from "./plan-canvas-map";
 import { PlanHeader } from "./plan/plan-header";
@@ -146,7 +147,6 @@ export default function PlanCanvas({
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [createRouteOpen, setCreateRouteOpen] = useState(false);
   const [addHotelsOpen, setAddHotelsOpen] = useState(false);
-  const [newHotelOpen, setNewHotelOpen] = useState(false);
   const [newFacilityOpen, setNewFacilityOpen] = useState(false);
   const [facilityRole, setFacilityRole] = useState<"warehouse" | "laundry">("warehouse");
   const [vehiclesOpen, setVehiclesOpen] = useState(false);
@@ -765,15 +765,9 @@ export default function PlanCanvas({
         if (event.shiftKey) redo();
         else undo();
       } else if (event.key === "Escape") {
-        if (
-          createRouteOpen ||
-          addHotelsOpen ||
-          newHotelOpen ||
-          vehiclesOpen
-        ) {
+        if (createRouteOpen || addHotelsOpen || vehiclesOpen) {
           setCreateRouteOpen(false);
           setAddHotelsOpen(false);
-          setNewHotelOpen(false);
           setVehiclesOpen(false);
           return;
         }
@@ -789,7 +783,6 @@ export default function PlanCanvas({
   }, [
     addHotelsOpen,
     createRouteOpen,
-    newHotelOpen,
     vehiclesOpen,
     undo,
     redo,
@@ -806,7 +799,6 @@ export default function PlanCanvas({
       if (nextMode === "warehouse") setView("all");
       setCreateRouteOpen(false);
       setAddHotelsOpen(false);
-      setNewHotelOpen(false);
       setVehiclesOpen(false);
       setDragState(null);
       setDropTarget(null);
@@ -993,92 +985,6 @@ export default function PlanCanvas({
     [commit, depots, notify],
   );
 
-  const handleAddNewHotel = useCallback(
-    async (values: NewHotelInput, routeId: string): Promise<boolean> => {
-      const current = planRef.current;
-      const route = current.routes.find(
-        (candidate) => candidate.route_id === routeId,
-      );
-      const regionName =
-        regions.find((region) => region.id === values.region)?.short_name ??
-        `Region ${values.region}`;
-      const days = values.days ?? ["day1", "day2"];
-      const dayPlan =
-        days.length === 2
-          ? "daily"
-          : days[0] === "day1"
-            ? "day1"
-            : "day2";
-
-      let createdId: string | null = null;
-      try {
-        const response = await fetch(`/api/${cityId}/hotels`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: values.name,
-            address: values.address ?? null,
-            latitude: values.lat,
-            longitude: values.lon,
-            regionName,
-            stopMins: values.service_mins,
-            loadBags: values.daily_load_bags ?? values.load_bags,
-            alternateLoadBags:
-              values.alternate_load_bags ?? values.load_bags,
-            rooms: values.rooms ?? 0,
-            dayPlan,
-          }),
-        });
-        const data = (await response.json().catch(() => null)) as
-          | { hotel?: { id: string }; error?: string }
-          | null;
-
-        if (!response.ok || !data?.hotel) {
-          notify(data?.error ?? "Could not add this hotel to the master.", "error");
-          return false;
-        }
-
-        createdId = data.hotel.id;
-        let result: ReturnType<typeof addNewHotelToRoute>;
-        try {
-          result = addNewHotelToRoute(
-            current,
-            routeId,
-            { ...values, id: createdId },
-            matrix,
-          );
-        } catch (error) {
-          await fetch(`/api/${cityId}/hotels/${createdId}`, { method: "DELETE" }).catch(
-            () => undefined,
-          );
-          throw error;
-        }
-
-        commit(
-          result.plan,
-          `Added ${result.stop.name} to ${
-            route ? shortRouteName(route.name) : "the route"
-          } · ${formatBags(result.stop.load_bags)} · ${formatRooms(
-            result.stop.rooms ?? 0,
-          )}`,
-        );
-        setSelectedRouteId(routeId);
-        setSelectedStopId(result.stop.hotel_id);
-        setNewHotelOpen(false);
-        mapRef.current?.focusStop(result.stop.lat, result.stop.lon);
-        revealInspector();
-        return true;
-      } catch (error) {
-        notify(
-          error instanceof Error ? error.message : "Could not add the hotel.",
-          "error",
-        );
-        return false;
-      }
-    },
-    [commit, matrix, notify, regions, revealInspector],
-  );
-
   const handleAddNewFacility = useCallback(
     async (values: FacilityInput): Promise<boolean> => {
       const current = planRef.current;
@@ -1193,16 +1099,28 @@ export default function PlanCanvas({
   );
 
   const handleAddStops = useCallback(
-    (hotelIds: string[]) => {
+    (selections: AddHotelSelection[]) => {
       const current = planRef.current;
       const target = current.routes.find(
         (route) => route.route_id === selectedRouteId,
       );
-      if (!target) return;
+      if (!target || selections.length === 0) return;
 
-      let next: Plan;
+      const routeHotelIds = selections.flatMap((selection) =>
+        selection.kind === "route" ? [selection.hotelId] : [],
+      );
+      const masterInputs = selections.flatMap((selection) =>
+        selection.kind === "unassigned" ? [selection.hotel] : [],
+      );
+
+      let next = current;
       try {
-        next = addStopsToRoute(current, target.route_id, hotelIds, matrix);
+        if (routeHotelIds.length > 0) {
+          next = addStopsToRoute(next, target.route_id, routeHotelIds, matrix);
+        }
+        for (const input of masterInputs) {
+          next = addNewHotelToRoute(next, target.route_id, input, matrix).plan;
+        }
       } catch (error) {
         notify(
           error instanceof Error
@@ -1213,15 +1131,21 @@ export default function PlanCanvas({
         return;
       }
 
-      const addedBags = hotelIds.reduce(
-        (sum, hotelId) => sum + (findStop(current, hotelId)?.stop.load_bags ?? 0),
-        0,
-      );
+      if (masterInputs.length > 0) {
+        const addedIds = new Set(
+          masterInputs.map((input) => input.id).filter(Boolean),
+        );
+        next = {
+          ...next,
+          unassigned_hotel_ids: (next.unassigned_hotel_ids ?? []).filter(
+            (id) => !addedIds.has(id),
+          ),
+        };
+      }
+
       commit(
         next,
-        `Added ${hotelIds.length} hotel${
-          hotelIds.length === 1 ? "" : "s"
-        } (${formatBags(addedBags)}) to ${shortRouteName(target.name)}`,
+        `Added ${selections.length} hotel${selections.length === 1 ? "" : "s"} to ${shortRouteName(target.name)}`,
       );
       setAddHotelsOpen(false);
       revealInspector();
@@ -1829,7 +1753,6 @@ export default function PlanCanvas({
           onChangeMode={changeMode}
           onChangeView={changeView}
           onOpenCreateRoute={() => setCreateRouteOpen(true)}
-          onOpenNewHotel={() => setNewHotelOpen(true)}
           onOpenVehicles={() => setVehiclesOpen(true)}
           onOpenNewFacility={(role) => {
             setFacilityRole(role);
@@ -1938,19 +1861,6 @@ export default function PlanCanvas({
         onSubmit={handleSaveAsSubmit}
       />
 
-      <PlanNewHotelDialog
-        cityId={cityId}
-        cityName={cityName}
-        open={newHotelOpen}
-        plan={plan}
-        regions={regions}
-        defaultRouteId={selectedRouteId}
-        defaultDay={
-          view === "day1" ? "day1" : view === "day2" ? "day2" : "both"
-        }
-        onClose={() => setNewHotelOpen(false)}
-        onAdd={handleAddNewHotel}
-      />
 
       <PlanNewFacilityDialog
         cityId={cityId}
@@ -1985,6 +1895,7 @@ export default function PlanCanvas({
       />
 
       <PlanAddHotelsDialog
+        cityId={cityId}
         open={addHotelsOpen}
         route={selectedRoute}
         plan={plan}

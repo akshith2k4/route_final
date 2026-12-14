@@ -5,7 +5,6 @@ import type { DragEvent } from "react";
 import {
   CalendarDays,
   GripVertical,
-  Hotel,
   Plus,
   Route,
   Truck,
@@ -100,7 +99,6 @@ type PlanSidebarProps = {
   onChangeMode: (mode: PlanMode) => void;
   onChangeView: (view: PlanView) => void;
   onOpenCreateRoute: () => void;
-  onOpenNewHotel: () => void;
   onOpenVehicles: () => void;
   onOpenNewFacility: (role: "warehouse" | "laundry") => void;
   onSelectRoute: (routeId: string) => void;
@@ -160,7 +158,6 @@ export function PlanSidebar({
   onChangeMode,
   onChangeView,
   onOpenCreateRoute,
-  onOpenNewHotel,
   onOpenVehicles,
   onOpenNewFacility,
   onSelectRoute,
@@ -229,14 +226,6 @@ export function PlanSidebar({
               >
                 <Plus size={12} />
                 New route
-              </button>
-              <button
-                type="button"
-                className={newRouteGhost}
-                onClick={onOpenNewHotel}
-              >
-                <Hotel size={12} />
-                New hotel
               </button>
               <button
                 type="button"
