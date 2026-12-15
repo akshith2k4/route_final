@@ -39,7 +39,6 @@ import {
   newRouteGhost,
   sidebar,
   sidebarHead,
-  sidebarHeadTools,
   sidebarHint,
   sidebarRoutes,
   sidebarRoutesWarehouse,
@@ -210,7 +209,7 @@ export function PlanSidebar({
 
       {/* Sidebar Head */}
       <div className={sidebarHead}>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <h2 className={sidebarTitle}>
             {mode === "plan" ? "Route board" : "Warehouse board"}
           </h2>
@@ -224,8 +223,6 @@ export function PlanSidebar({
               New route
             </button>
           )}
-        </div>
-        <div className={sidebarHeadTools}>
           {mode === "plan" ? (
             <span className={sidebarHint}>
               {isAllView ? (
