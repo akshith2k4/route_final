@@ -28,6 +28,7 @@ import {
   type StudioVehicle,
 } from "../lib/coverage";
 import CitySwitcher from "./city-switcher";
+import BrandLogo from "./brand-logo";
 import ManualRouteBuilder from "./manual-route-builder";
 
 type CoverageAppProps = {
@@ -217,27 +218,8 @@ const SHOW_DISPATCH_AND_STUDIO = false;
           onClick={resetView}
           aria-label="LinenGrass — reset the view"
         >
-          <span className={`brand-mark [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:var(--ink)] [color:var(--cream)] [box-shadow:inset_0_0_0_1px_rgba(255,_255,_255,_0.07)] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#25382d] [.brand:hover_&]:[transform:translateY(-1px)] [&_svg]:[width:21px] [&_svg]:[height:21px] max-[560px]:[width:32px] max-[560px]:[height:32px] [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:var(--ink)] [color:var(--cream)] [box-shadow:inset_0_0_0_1px_rgba(255,_255,_255,_0.07)] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#25382d] [.brand:hover_&]:[transform:translateY(-1px)] [&_svg]:[width:21px] [&_svg]:[height:21px] max-[560px]:[width:32px] max-[560px]:[height:32px]`} aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4.5 7.5c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M4.5 12c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M4.5 16.5c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
+          <span className={`brand-mark [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:transparent] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#f1f1ef] [.brand:hover_&]:[transform:translateY(-1px)] [&_img]:[width:32px] [&_img]:[height:32px] max-[560px]:[width:32px] max-[560px]:[height:32px] [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:transparent] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#f1f1ef] [.brand:hover_&]:[transform:translateY(-1px)] [&_img]:[width:32px] [&_img]:[height:32px] max-[560px]:[width:32px] max-[560px]:[height:32px]`} aria-hidden="true">
+            <BrandLogo />
           </span>
           <span className={`brand-copy [display:flex] [flex-direction:column] [gap:1px] [line-height:1.1] [display:flex] [flex-direction:column] [gap:1px] [line-height:1.1]`}>
             <span className={`brand-name [font-size:15px] [font-weight:600] [letter-spacing:-0.025em] max-[560px]:[font-size:14px] [font-size:15px] [font-weight:600] [letter-spacing:-0.025em] max-[560px]:[font-size:14px]`}>LinenGrass</span>
@@ -259,7 +241,7 @@ const SHOW_DISPATCH_AND_STUDIO = false;
         <nav className={`topnav [display:flex] [align-items:center] [gap:2px] [padding:3px] [border:1px_solid_var(--line)] [border-radius:10px] [background:var(--paper)] max-[900px]:[display:none]`} aria-label="Primary">
           <button
             type="button"
-            className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "manual" ? `topnav__item--active [background:var(--ink)] [color:var(--cream)] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
+            className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "manual" ? `topnav__item--active [background:transparent] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
             onClick={() => {
               setActiveWorkspace("manual");
               setSelectedRouteIndex(null);
@@ -298,7 +280,7 @@ const SHOW_DISPATCH_AND_STUDIO = false;
             <>
               <button
                 type="button"
-                className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "dispatch" ? `topnav__item--active [background:var(--ink)] [color:var(--cream)] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
+                className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "dispatch" ? `topnav__item--active [background:transparent] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
                 onClick={() => {
                   setActiveWorkspace("dispatch");
                   setSelectedRouteIndex(null);
@@ -310,7 +292,7 @@ const SHOW_DISPATCH_AND_STUDIO = false;
               </button>
               <button
                 type="button"
-                className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "studio" ? `topnav__item--active [background:var(--ink)] [color:var(--cream)] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
+                className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "studio" ? `topnav__item--active [background:transparent] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
                 onClick={() => {
                   setActiveWorkspace("studio");
                   setSelectedRouteIndex(null);

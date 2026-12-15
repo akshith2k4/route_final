@@ -29,6 +29,7 @@ import { SummaryCard } from "./ui/summary-card";
 import { Notice } from "./ui/notice";
 import { cn } from "./ui/cn";
 import CitySwitcher from "./city-switcher";
+import BrandLogo from "./brand-logo";
 import GoogleHotelSearch from "./google-hotel-search";
 import {
   addressHint,
@@ -450,27 +451,8 @@ export default function HotelsDashboard({
       <header className={`topbar [position:relative] [z-index:40] [display:grid] [flex:0_0_auto] [grid-template-columns:1fr_auto_1fr] [align-items:center] [gap:18px] [height:66px] [padding:0_22px] [border-bottom:1px_solid_var(--line)] [background:rgba(255,_255,_255,_0.94)] [backdrop-filter:blur(14px)] max-[900px]:[grid-template-columns:1fr_auto] max-[760px]:[position:sticky] max-[760px]:[top:0] max-[760px]:[grid-template-columns:1fr_auto] max-[760px]:[gap:10px] max-[760px]:[height:60px] max-[760px]:[padding:0_16px] max-[560px]:[height:58px] max-[560px]:[padding:0_12px] plan-topbar [grid-template-columns:auto_minmax(0,_1fr)_auto] [height:64px] [gap:20px]`}>
         <div className="flex min-w-0 items-center gap-3 justify-self-start">
         <Link className={`brand [display:inline-flex] [align-items:center] [justify-self:start] [gap:10px] [min-width:0] [border-radius:10px] [text-align:left] max-[560px]:[gap:8px]`} href={`/${cityId}`} aria-label="Back to plan canvas">
-          <span className={`brand-mark [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:var(--ink)] [color:var(--cream)] [box-shadow:inset_0_0_0_1px_rgba(255,_255,_255,_0.07)] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#25382d] [.brand:hover_&]:[transform:translateY(-1px)] [&_svg]:[width:21px] [&_svg]:[height:21px] max-[560px]:[width:32px] max-[560px]:[height:32px]`} aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4.5 7.5c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M4.5 12c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M4.5 16.5c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
+          <span className={`brand-mark [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:transparent] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#f1f1ef] [.brand:hover_&]:[transform:translateY(-1px)] [&_img]:[width:32px] [&_img]:[height:32px] max-[560px]:[width:32px] max-[560px]:[height:32px]`} aria-hidden="true">
+            <BrandLogo />
           </span>
           <span className={`brand-copy [display:flex] [flex-direction:column] [gap:1px] [line-height:1.1]`}>
             <span className={`brand-name [font-size:15px] [font-weight:600] [letter-spacing:-0.025em] max-[560px]:[font-size:14px]`}>LinenGrass</span>

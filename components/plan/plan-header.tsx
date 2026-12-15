@@ -14,6 +14,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import CitySwitcher from "../city-switcher";
+import BrandLogo from "../brand-logo";
 import type { PlanMode, SaveState } from "./plan-types";
 
 type PlanHeaderProps = {
@@ -59,29 +60,10 @@ export function PlanHeader({
         aria-label="Back to home"
       >
         <span
-          className="grid flex-none w-[35px] h-[35px] place-items-center rounded-lg bg-ink text-cream shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] transition-all duration-150 group-hover:bg-[#25382d] group-hover:-translate-y-px"
+          className="grid flex-none w-[35px] h-[35px] place-items-center transition-all duration-150 group-hover:-translate-y-px"
           aria-hidden="true"
         >
-          <svg viewBox="0 0 24 24" fill="none" className="w-[21px] h-[21px]">
-            <path
-              d="M4.5 7.5c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M4.5 12c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M4.5 16.5c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          </svg>
+          <BrandLogo className="h-[32px] w-[32px]" />
         </span>
         <span className="flex flex-col gap-px leading-tight">
           <span className="text-[15px] font-semibold tracking-tight text-ink">
