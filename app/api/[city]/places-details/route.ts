@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { CityNotFoundError, requireCity } from "../../../../lib/cities";
 import { getPlaceDetails } from "../../../../lib/google-places";
+import { lookupRegionForPoint } from "../../../../lib/region-lookup";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,12 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     const place = await getPlaceDetails(placeId, sessionToken);
-    return NextResponse.json({ place });
+    const region = await lookupRegionForPoint(
+      city,
+      place.latitude,
+      place.longitude,
+    ).catch(() => null);
+    return NextResponse.json({ place, region });
   } catch (error) {
     if (error instanceof CityNotFoundError) {
       return NextResponse.json({ error: "City not found." }, { status: 404 });

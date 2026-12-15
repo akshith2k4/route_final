@@ -74,7 +74,7 @@ export function PlanSaveAsDialog({
           <X size={16} />
         </button>
 
-        <span className="inline-flex items-center gap-1.5 text-muted text-[8.5px] font-bold tracking-widest uppercase">
+        <span className="inline-flex items-center gap-1.5 text-muted text-[9.5px] font-bold tracking-widest uppercase">
           <Plus size={12} />
           Named plan
         </span>
@@ -84,12 +84,12 @@ export function PlanSaveAsDialog({
         >
           Save this plan as
         </h2>
-        <p className="text-muted text-[11.5px] leading-relaxed mb-4">
+        <p className="text-muted text-[12.5px] leading-relaxed mb-4">
           This creates a new plan in the database under this name. Other users
           can load it from the plan dropdown.
         </p>
 
-        <label className="flex flex-col gap-1 text-[11px] font-semibold text-ink-soft mb-4">
+        <label className="flex flex-col gap-1 text-[12px] font-semibold text-ink-soft mb-4">
           <span>Plan name</span>
           <input
             type="text"
@@ -97,14 +97,14 @@ export function PlanSaveAsDialog({
             maxLength={120}
             placeholder="e.g. Monday morning plan"
             onChange={(e) => setName(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-line bg-paper text-ink text-xs focus:outline-none focus:ring-2 focus:ring-focus"
+            className="h-10 px-3 rounded-lg border border-line bg-paper text-ink text-[13px] focus:outline-none focus:ring-2 focus:ring-focus"
             autoFocus
           />
         </label>
 
         {error && (
           <div
-            className="flex items-start gap-1.5 mb-4 p-2.5 rounded-lg bg-[#fbeae6] text-[#b91c1c] text-[9.5px] font-semibold"
+            className="flex items-start gap-1.5 mb-4 p-2.5 rounded-lg bg-[#fbeae6] text-[#b91c1c] text-[10.5px] font-semibold"
             role="alert"
           >
             <X size={13} className="shrink-0 mt-0.5" />

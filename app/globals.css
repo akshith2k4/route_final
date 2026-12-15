@@ -509,6 +509,40 @@ select {
   @apply opacity-60;
 }
 
+/* Slightly larger city switcher in the Plan Canvas top bar */
+.plan-topbar .city-switcher {
+  @apply gap-2.5;
+}
+
+.plan-topbar .city-switcher__label {
+  @apply text-[10.5px];
+}
+
+.plan-topbar .city-switcher__select {
+  @apply h-[36px];
+  @apply max-w-[170px];
+  @apply rounded-[9px];
+  @apply pl-[11px];
+  @apply pr-[28px];
+  @apply text-[13px];
+}
+
+.plan-topbar .city-switcher__chevron {
+  @apply right-[9px];
+}
+
+@media (max-width: 780px) {
+  .plan-topbar .city-switcher__label {
+    @apply hidden;
+  }
+
+  .plan-topbar .city-switcher__select {
+    @apply h-[32px];
+    @apply max-w-[136px];
+    @apply text-[12px];
+  }
+}
+
 /* Admin onboarding maps ---------------------------------------------------- */
 
 .admin-region-marker,

@@ -24,7 +24,7 @@ import {
   mapOverlayTitle,
   mapStage,
 } from "../ui/plan-styles";
-import { shortRouteName } from "./plan-types";
+import { shortRouteName, type UnassignedHotel } from "./plan-types";
 
 type PlanMapStageProps = {
   mapRef: RefObject<PlanCanvasMapHandle | null>;
@@ -51,8 +51,11 @@ type PlanMapStageProps = {
   totalHotels: number;
   totalRooms: number;
   plan: Plan;
+  unassignedHotels: UnassignedHotel[];
+  selectedUnassignedId: string | null;
   onSelectRoute: (routeId: string) => void;
   onSelectStop: (routeId: string, stopId: string) => void;
+  onSelectUnassigned: (hotelId: string) => void;
 };
 
 export function PlanMapStage({
@@ -76,8 +79,11 @@ export function PlanMapStage({
   totalHotels,
   totalRooms,
   plan,
+  unassignedHotels,
+  selectedUnassignedId,
   onSelectRoute,
   onSelectStop,
+  onSelectUnassigned,
 }: PlanMapStageProps) {
   return (
     <section className={mapStage} aria-label="Plan map">
@@ -94,8 +100,11 @@ export function PlanMapStage({
         geometries={geometries}
         regions={regions}
         hexMap={hexMap}
+        unassignedHotels={unassignedHotels}
+        selectedUnassignedId={selectedUnassignedId}
         onSelectRoute={onSelectRoute}
         onSelectStop={onSelectStop}
+        onSelectUnassigned={onSelectUnassigned}
       />
 
       {/* Zoom Controls */}
@@ -119,7 +128,7 @@ export function PlanMapStage({
         <span className="w-px h-5 mx-1 bg-line" />
         <button
           type="button"
-          className="h-8 px-2.5 rounded-lg text-ink-soft bg-bone hover:bg-bone-deep transition-colors text-[11px] font-semibold whitespace-nowrap"
+          className="h-8 px-2.5 rounded-lg text-ink-soft bg-bone hover:bg-bone-deep transition-colors text-[12px] font-semibold whitespace-nowrap"
           onClick={() => mapRef.current?.fitPlan()}
         >
           Fit plan
@@ -143,7 +152,11 @@ export function PlanMapStage({
               } km · ${depotLabel(routeDepot(plan, selectedRoute))}${
                 selectedLaundry ? ` · via ${laundryLabel(selectedLaundry)}` : ""
               }`
-            : `${viewPlan.routes.length} routes · ${totalHotels} hotels · ${totalRooms} rooms`}
+            : `${viewPlan.routes.length} routes · ${totalHotels} hotels · ${totalRooms} rooms${
+                unassignedHotels.length > 0
+                  ? ` · ${unassignedHotels.length} not on any route`
+                  : ""
+              }`}
         </span>
       </div>
     </section>

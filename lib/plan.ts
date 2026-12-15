@@ -102,6 +102,11 @@ export type Plan = {
   shift: PlanShift;
   routes: PlanRoute[];
   unassigned_hotel_ids?: string[];
+  /**
+   * Snapshot of stops temporarily moved out of routes into "Not on any route".
+   * Kept so day/bag overrides survive while planning; re-adding restores them.
+   */
+  unassigned_stops?: PlanStop[];
 };
 
 export type MatrixPoint = {
@@ -438,6 +443,37 @@ export function capacityDaysMessage(
   days: PlanDay[],
 ): string {
   return `${route.name} ${capacityDaysReason(route, totals, days)}.`;
+}
+
+export type CapacityBlockDay = {
+  day: PlanDay;
+  /** Bags the route would carry on this day after adding the stop. */
+  projected: number;
+  /** Vehicle capacity (`route.nominal_cap`). */
+  limit: number;
+  /** Bags over the vehicle capacity. */
+  over: number;
+};
+
+/**
+ * Days on which adding a stop to a route would exceed the assigned vehicle's
+ * capacity. Advisory only: capacity never blocks an action, it is shown as a
+ * warning so the planner can assign a larger vehicle or adjust the route.
+ */
+export function stopCapacityBlocks(
+  plan: Plan,
+  route: PlanRoute,
+  stop: { days?: PlanDay[]; load_bags: number },
+): CapacityBlockDay[] {
+  if (resolveVehicle(plan, route) === null) return [];
+  const days = normalizePlanDays(stop.days);
+  const projected = projectRouteDayBags(route, [stop]);
+  return overCapacityDays(route, projected, days).map((day) => ({
+    day,
+    projected: projected[day],
+    limit: route.nominal_cap,
+    over: projected[day] - route.nominal_cap,
+  }));
 }
 
 /** Returns a plan whose routes contain only the stops for the selected view. */
@@ -1399,20 +1435,6 @@ export function moveStop(
   }
 
   const stop = found.stop;
-  if (resolveVehicle(plan, targetRoute) !== null) {
-    const stopDays = normalizeStopDays(stop);
-    const projected = projectRouteDayBags(targetRoute, [stop]);
-    const overDays = overCapacityDays(targetRoute, projected, stopDays);
-    if (overDays.length > 0) {
-      throw new Error(
-        `${targetRoute.name} cannot take ${stop.name}: ${capacityDaysReason(
-          targetRoute,
-          projected,
-          overDays,
-        )}.`,
-      );
-    }
-  }
 
   const sourceStops = found.route.stops.filter(
     (candidate) => candidate.hotel_id !== hotelId,
@@ -1445,6 +1467,101 @@ export function moveStop(
       }
       return route;
     }),
+  };
+}
+
+/**
+ * Moves a stop out of its route into the temporary "Not on any route" list.
+ * The stop snapshot is kept on the plan so it can be re-added later with its
+ * day/bag overrides intact. Nothing is deleted from the hotel master.
+ */
+export function unassignStop(plan: Plan, hotelId: string): Plan {
+  const found = findStop(plan, hotelId);
+  if (!found) throw new Error(`Stop is not assigned to any route: ${hotelId}`);
+
+  const unassignedIds = new Set(plan.unassigned_hotel_ids ?? []);
+  unassignedIds.add(hotelId);
+  const unassignedStops = [
+    ...(plan.unassigned_stops ?? []).filter(
+      (stop) => stop.hotel_id !== hotelId,
+    ),
+    found.stop,
+  ];
+
+  return {
+    ...plan,
+    routes: plan.routes.map((route) =>
+      route.route_id === found.route.route_id
+        ? {
+            ...route,
+            stops: route.stops.filter(
+              (stop) => stop.hotel_id !== hotelId,
+            ),
+          }
+        : route,
+    ),
+    unassigned_hotel_ids: [...unassignedIds],
+    unassigned_stops: unassignedStops,
+  };
+}
+
+/**
+ * Restores a stop snapshot from "Not on any route" back onto a route.
+ * Pass `targetIndex` to place it exactly; omit it for cheapest insertion.
+ */
+export function assignUnassignedStop(
+  plan: Plan,
+  hotelId: string,
+  targetRouteId: string,
+  matrixOrLookup: TravelMatrix | MatrixLookup,
+  targetIndex?: number,
+): Plan {
+  const targetRoute = findRoute(plan, targetRouteId);
+  if (!targetRoute) throw new Error(`Unknown route: ${targetRouteId}`);
+  if (targetRoute.stops.some((stop) => stop.hotel_id === hotelId)) {
+    throw new Error(`Stop is already on ${targetRoute.name}: ${hotelId}`);
+  }
+  const stop = (plan.unassigned_stops ?? []).find(
+    (candidate) => candidate.hotel_id === hotelId,
+  );
+  if (!stop) {
+    throw new Error(`No unassigned stop with id: ${hotelId}`);
+  }
+
+  let insertIndex = targetIndex;
+  if (insertIndex === undefined) {
+    insertIndex = cheapestInsertionIndex(
+      plan,
+      targetRoute,
+      stop,
+      matrixOrLookup,
+    );
+  }
+  if (
+    !Number.isInteger(insertIndex) ||
+    insertIndex < 0 ||
+    insertIndex > targetRoute.stops.length
+  ) {
+    throw new Error(`Target index out of range: ${insertIndex}`);
+  }
+
+  const stops = [...targetRoute.stops];
+  stops.splice(insertIndex, 0, stop);
+  const unassignedIds = (plan.unassigned_hotel_ids ?? []).filter(
+    (id) => id !== hotelId,
+  );
+  const unassignedStops = (plan.unassigned_stops ?? []).filter(
+    (candidate) => candidate.hotel_id !== hotelId,
+  );
+
+  return {
+    ...plan,
+    routes: plan.routes.map((route) =>
+      route.route_id === targetRouteId ? { ...route, stops } : route,
+    ),
+    unassigned_hotel_ids:
+      unassignedIds.length > 0 ? unassignedIds : undefined,
+    unassigned_stops: unassignedStops.length > 0 ? unassignedStops : undefined,
   };
 }
 
@@ -1936,10 +2053,11 @@ export function deleteVehicle(plan: Plan, vehicleId: string): Plan {
 }
 
 /**
- * Moves a batch of existing hotels onto one route. The move is atomic: if the
- * projected load exceeds the target vehicle capacity, nothing changes. Stops
- * are placed with cheapest insertion and the target route is polished with
- * 2-opt; every other route keeps its current stop order.
+ * Moves a batch of existing hotels onto one route. Capacity is never enforced
+ * here — going over the vehicle limit is surfaced as a plan validation issue
+ * so the planner can add a larger vehicle or adjust the route. Stops are
+ * placed with cheapest insertion and the target route is polished with 2-opt;
+ * every other route keeps its current stop order.
  */
 export function addStopsToRoute(
   plan: Plan,
@@ -1968,21 +2086,6 @@ export function addStopsToRoute(
       throw new Error(`Hotel is not assigned to any route: ${hotelId}`);
     }
     selected.push(found.stop);
-  }
-
-  if (resolveVehicle(plan, route) !== null) {
-    const affectedDays = [
-      ...new Set(selected.flatMap((stop) => normalizeStopDays(stop))),
-    ];
-    const projected = projectRouteDayBags(route, selected);
-    const overDays = overCapacityDays(route, projected, affectedDays);
-    if (overDays.length > 0) {
-      throw new Error(
-        `${route.name} cannot add ${requestedIds.length} hotel${
-          requestedIds.length === 1 ? "" : "s"
-        }: ${capacityDaysReason(route, projected, overDays)}.`,
-      );
-    }
   }
 
   const lookup = createPlanLookup(plan, matrixOrLookup);
@@ -2102,16 +2205,6 @@ export function addNewHotelToRoute(
     throw new Error("Rooms must be a whole number.");
   }
 
-  if (resolveVehicle(plan, route) !== null) {
-    const projected = projectRouteDayBags(route, [
-      { days: stopDays, load_bags: effectiveBags },
-    ]);
-    const overDays = overCapacityDays(route, projected, stopDays);
-    if (overDays.length > 0) {
-      throw new Error(capacityDaysMessage(route, projected, overDays));
-    }
-  }
-
   const stop: PlanStop = {
     hotel_id: input.id ?? nextCustomHotelId(plan, name),
     name,
@@ -2220,10 +2313,22 @@ export function deleteRoute(
       return { ...candidate, stops };
     });
 
-  for (const hotelId of restoredIds) {
-    if (placed.has(hotelId)) unassigned.delete(hotelId);
-    else unassigned.add(hotelId);
+  const leftoverStops: PlanStop[] = [];
+  for (const stop of route.stops) {
+    const hotelId = stop.hotel_id;
+    if (placed.has(hotelId)) {
+      unassigned.delete(hotelId);
+    } else {
+      unassigned.add(hotelId);
+      leftoverStops.push(stop);
+    }
   }
+  const unassignedStops = [
+    ...(plan.unassigned_stops ?? []).filter(
+      (stop) => !leftoverStops.some((entry) => entry.hotel_id === stop.hotel_id),
+    ),
+    ...leftoverStops,
+  ];
 
   return {
     ...plan,
@@ -2232,5 +2337,8 @@ export function deleteRoute(
       route.stops.length > 0
         ? [...unassigned]
         : plan.unassigned_hotel_ids,
+    ...(leftoverStops.length > 0
+      ? { unassigned_stops: unassignedStops }
+      : {}),
   };
 }

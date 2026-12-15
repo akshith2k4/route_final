@@ -1066,16 +1066,24 @@ assert.equal(computedWithHotel.totals.hotels, 102);
 assert.equal(computedWithHotel.totals.rooms, 3463);
 
 const route7WithVehicle = assignVehicleToRoute(plan, "103607", "vehicle-8");
-assert.throws(
-  () =>
-    addNewHotelToRoute(
-      route7WithVehicle,
-      "103607",
-      { ...newHotelInput, load_bags: 60 },
-      matrix,
-    ),
-  /vehicle limit/,
-  "a new hotel that breaks the capacity should be blocked",
+const overCapacityAdd = addNewHotelToRoute(
+  route7WithVehicle,
+  "103607",
+  { ...newHotelInput, load_bags: 60 },
+  matrix,
+);
+assert.ok(
+  overCapacityAdd.plan.routes
+    .find((route) => route.route_id === "103607")
+    .stops.some((stop) => stop.hotel_id === overCapacityAdd.stop.hotel_id),
+  "a new hotel that breaks capacity should still be added",
+);
+assert.ok(
+  computePlan(overCapacityAdd.plan, matrix).issues.some(
+    (issue) =>
+      issue.route_id === "103607" && issue.code === "over_nominal_capacity",
+  ),
+  "a new hotel over capacity should surface a validation warning",
 );
 assert.throws(
   () =>
@@ -1145,38 +1153,60 @@ assert.equal(
   "a Day 1-only hotel must not affect Day 2",
 );
 
-assert.throws(
-  () =>
-    addNewHotelToRoute(
-      dayCapacityPlan,
-      "103602",
-      {
-        ...newHotelInput,
-        name: "Daily Overflow Hotel",
-        load_bags: 2,
-        days: ["day1", "day2"],
-      },
-      matrix,
+const dailyOverflowAdd = addNewHotelToRoute(
+  dayCapacityPlan,
+  "103602",
+  {
+    ...newHotelInput,
+    name: "Daily Overflow Hotel",
+    load_bags: 2,
+    days: ["day1", "day2"],
+  },
+  matrix,
+);
+assert.ok(
+  dailyOverflowAdd.plan.routes
+    .find((route) => route.route_id === "103602")
+    .stops.some((stop) => stop.hotel_id === dailyOverflowAdd.stop.hotel_id),
+  "a daily hotel that overflows Day 2 should still be added",
+);
+assert.equal(
+  routeDayTotals(
+    dailyOverflowAdd.plan.routes.find(
+      (route) => route.route_id === "103602",
     ),
-  /Day 2/,
-  "a daily hotel should be blocked when it overflows Day 2",
+    "day2",
+  ).bags,
+  41,
+  "adding the daily hotel should push Day 2 over capacity",
 );
 
-assert.throws(
-  () =>
-    addNewHotelToRoute(
-      dayCapacityPlan,
-      "103602",
-      {
-        ...newHotelInput,
-        name: "Heavy Day 1 Hotel",
-        load_bags: 41,
-        days: ["day1"],
-      },
-      matrix,
-    ),
-  /Day 1/,
-  "a Day 1-only hotel should be blocked when Day 1 itself is full",
+const heavyDay1Add = addNewHotelToRoute(
+  dayCapacityPlan,
+  "103602",
+  {
+    ...newHotelInput,
+    name: "Heavy Day 1 Hotel",
+    load_bags: 41,
+    days: ["day1"],
+  },
+  matrix,
+);
+assert.equal(
+  routeDayTotals(
+    heavyDay1Add.plan.routes.find((route) => route.route_id === "103602"),
+    "day1",
+  ).bags,
+  41,
+  "a Day 1-only hotel over capacity should still be added",
+);
+assert.equal(
+  routeDayTotals(
+    heavyDay1Add.plan.routes.find((route) => route.route_id === "103602"),
+    "day2",
+  ).bags,
+  39,
+  "Day 2 should stay unchanged for a Day 1-only hotel",
 );
 
 const movedBatchPlan = addStopsToRoute(
@@ -1520,10 +1550,25 @@ assert.equal(
 );
 
 const capacityPlan = assignVehicleToRoute(plan, "103501", "vehicle-1");
-assert.throws(
-  () => moveStop(capacityPlan, fountainTree.hotel_id, "103501", 0, matrix),
-  /would exceed its 40-bag vehicle limit/,
-  "moves into a route with insufficient capacity should be rejected",
+const overCapacityMove = moveStop(
+  capacityPlan,
+  fountainTree.hotel_id,
+  "103501",
+  0,
+  matrix,
+);
+assert.ok(
+  overCapacityMove.routes
+    .find((route) => route.route_id === "103501")
+    .stops.some((stop) => stop.hotel_id === fountainTree.hotel_id),
+  "moves into a route with insufficient capacity should still succeed",
+);
+assert.ok(
+  computePlan(overCapacityMove, matrix).issues.some(
+    (issue) =>
+      issue.route_id === "103501" && issue.code === "over_nominal_capacity",
+  ),
+  "an over-capacity move should surface a validation warning",
 );
 
 const tightPlan = structuredClone(
@@ -1533,10 +1578,18 @@ const tightTarget = tightPlan.routes.find(
   (route) => route.route_id === "103607",
 );
 tightTarget.stops[0].load_bags += 54;
-assert.throws(
-  () => moveStop(tightPlan, fountainTree.hotel_id, "103607", undefined, matrix),
-  /would exceed its 70-bag vehicle limit/,
-  "moves that only exceed capacity after insertion should be rejected",
+const tightMove = moveStop(
+  tightPlan,
+  fountainTree.hotel_id,
+  "103607",
+  undefined,
+  matrix,
+);
+assert.ok(
+  tightMove.routes
+    .find((route) => route.route_id === "103607")
+    .stops.some((stop) => stop.hotel_id === fountainTree.hotel_id),
+  "moves that only exceed capacity after insertion should still succeed",
 );
 
 assert.throws(
@@ -1744,18 +1797,24 @@ const tinyPlan = createRoute(plan, {
   capacity: 20,
   vehicle_id: "vehicle-4",
 });
-assert.throws(
-  () =>
-    addStopsToRoute(
-      tinyPlan,
-      tinyPlan.routes[tinyPlan.routes.length - 1].route_id,
-      [heavyStop.hotel_id],
-      matrix,
-    ),
-  /would exceed its \d+-bag vehicle limit/,
-  "a batch that exceeds vehicle capacity should be rejected atomically",
+const tinyRouteId = tinyPlan.routes[tinyPlan.routes.length - 1].route_id;
+const tinyAdded = addStopsToRoute(
+  tinyPlan,
+  tinyRouteId,
+  [heavyStop.hotel_id],
+  matrix,
 );
-assert.equal(tinyPlan.routes[tinyPlan.routes.length - 1].stops.length, 0);
+assert.ok(
+  tinyAdded.routes
+    .find((route) => route.route_id === tinyRouteId)
+    .stops.some((stop) => stop.hotel_id === heavyStop.hotel_id),
+  "a batch that exceeds vehicle capacity should still be added",
+);
+assert.equal(
+  tinyPlan.routes.find((route) => route.route_id === tinyRouteId).stops.length,
+  0,
+  "adding stops must not mutate the source plan",
+);
 assert.equal(
   addStopsToRoute(
     tinyPlan,

@@ -9,16 +9,15 @@ import {
   normalizeStopDays,
   overCapacityDays,
   projectRouteDayBags,
-  resolveLaundry,
   resolveVehicle,
-  routeDayBags,
-  routeDepot,
+  stopCapacityBlocks,
   type NewHotelInput,
   type Plan,
   type PlanDay,
   type PlanRoute,
 } from "../lib/plan";
 import { cn } from "./ui/cn";
+import { capacityBlockLabel } from "./plan/plan-types";
 import {
   btnGhost,
   btnPrimary,
@@ -36,7 +35,6 @@ import {
   dialogClose,
   dialogDayLoads,
   dialogEyebrow,
-  dialogLede,
   dialogSelection,
   dialogWide,
   hotelBulk,
@@ -73,7 +71,7 @@ type HotelCandidate = {
 };
 
 const hotelSectionLabel =
-  "px-[10px] pt-[10px] pb-[2px] text-[9px] font-bold uppercase tracking-[0.09em] text-faint";
+  "px-[10px] pt-[10px] pb-[2px] text-[10px] font-bold uppercase tracking-[0.09em] text-faint";
 
 type PlanAddHotelsDialogProps = {
   cityId: string;
@@ -273,8 +271,6 @@ export default function PlanAddHotelsDialog({
 
   if (!open || !route) return null;
 
-  const depot = routeDepot(plan, route);
-  const laundry = resolveLaundry(plan, route);
   const vehicle = resolveVehicle(plan, route);
   const hasVehicle = vehicle !== null;
   const selectedCandidates = candidates.filter((candidate) =>
@@ -288,7 +284,6 @@ export default function PlanAddHotelsDialog({
     (sum, candidate) => sum + candidate.rooms,
     0,
   );
-  const currentDayBags = routeDayBags(route);
   const selectedDays: PlanDay[] = [
     ...new Set(
       selectedCandidates.flatMap((candidate) => candidate.days),
@@ -347,10 +342,15 @@ export default function PlanAddHotelsDialog({
   }
 
   function renderCandidate(candidate: HotelCandidate) {
+    if (!route) return null;
     const isSelected = selected.has(candidate.hotelId);
     const regionLabel =
       regionById.get(candidate.region)?.short_name ??
       `Region ${candidate.region}`;
+    const blocks = stopCapacityBlocks(plan, route, {
+      days: candidate.days,
+      load_bags: candidate.effectiveBags,
+    });
     return (
       <label
         key={candidate.hotelId}
@@ -384,8 +384,15 @@ export default function PlanAddHotelsDialog({
             )}
           </span>
         </span>
-        <span className={hotelOptionBags}>
-          {bagLabel(candidate.effectiveBags)} · {roomLabel(candidate.rooms)}
+        <span className="flex flex-none flex-col items-end gap-px text-right">
+          <span className={hotelOptionBags}>
+            {bagLabel(candidate.effectiveBags)} · {roomLabel(candidate.rooms)}
+          </span>
+          {blocks.length > 0 && (
+            <span className="text-[#7d5a24] text-[9px] font-semibold leading-[1.25]">
+              Over capacity · {capacityBlockLabel(blocks)}
+            </span>
+          )}
         </span>
       </label>
     );
@@ -432,22 +439,8 @@ export default function PlanAddHotelsDialog({
         <h2 id="plan-add-hotels-title">
           Add hotels to {shortRouteName(route.name)}
         </h2>
-        <p className={dialogLede}>
-          Selected hotels join this route with cheapest insertion, then a
-          2-opt polish. Hotels on other routes move here; unassigned master
-          hotels join fresh — create brand-new hotels on the Hotels page
-          first. Starts at {depot.name};
-          returns{" "}
-          {laundry
-            ? `via ${laundry.name} (${laundry.service_mins} min on site) to ${depot.name}`
-            : `directly to ${depot.name}`}
-          .{" "}
-          {hasVehicle
-            ? `${route.nominal_cap} bag vehicle · safe load ${route.max_load} · currently Day 1 ${bagLabel(currentDayBags.day1)}, Day 2 ${bagLabel(currentDayBags.day2)}.`
-            : `No vehicle assigned · currently Day 1 ${bagLabel(currentDayBags.day1)}, Day 2 ${bagLabel(currentDayBags.day2)}.`}
-        </p>
 
-        <div className={hotelFilters}>
+        <div className={cn(hotelFilters, "mt-4")}>
           <label className={hotelSearch}>
             <Search size={14} />
             <input
@@ -578,10 +571,13 @@ export default function PlanAddHotelsDialog({
                 {overDays
                   .map(
                     (day) =>
-                      `${dayLabel(day)} would carry ${projectedDayBags[day]} of ${route.nominal_cap} bags`,
+                      `${dayLabel(day)} would carry ${projectedDayBags[day]} of ${route.nominal_cap} bags (+${
+                        projectedDayBags[day] - route.nominal_cap
+                      } over)`,
                   )
                   .join(" and ")}{" "}
-                — remove hotels before adding.
+                — you can still add them; assign a larger vehicle or adjust
+                the route afterwards.
               </>
             ) : overSafeLoad ? (
               <>
@@ -604,6 +600,12 @@ export default function PlanAddHotelsDialog({
           <span className={dialogSelection}>
             {selected.size} hotel{selected.size === 1 ? "" : "s"} ·{" "}
             {bagLabel(selectedBags)} · {roomLabel(selectedRooms)}
+            {overCapacity && (
+              <span className="text-[#7d5a24] font-semibold">
+                {" "}
+                · over capacity on {overDays.map(dayLabel).join(" & ")}
+              </span>
+            )}
           </span>
           <button type="button" className={btnGhost} onClick={onClose}>
             Cancel
@@ -611,13 +613,25 @@ export default function PlanAddHotelsDialog({
           <button
             type="button"
             className={btnPrimary}
-            disabled={selected.size === 0 || overCapacity}
+            disabled={selected.size === 0}
+            title={
+              overCapacity
+                ? `Over capacity — ${overDays
+                    .map(
+                      (day) =>
+                        `${dayLabel(day)} ${projectedDayBags[day]}/${route.nominal_cap} bags`,
+                    )
+                    .join(", ")}. Adding is still allowed.`
+                : undefined
+            }
             onClick={handleAdd}
           >
             <Plus size={14} />
             {selected.size === 0
               ? "Add hotels"
-              : `Add ${selected.size} hotel${selected.size === 1 ? "" : "s"}`}
+              : `Add ${selected.size} hotel${selected.size === 1 ? "" : "s"}${
+                  overCapacity ? " anyway" : ""
+                }`}
           </button>
         </div>
       </div>

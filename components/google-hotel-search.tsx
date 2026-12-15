@@ -7,6 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { Loader2 } from "lucide-react";
+import type { RegionLookup } from "../lib/region-lookup";
 
 export type GooglePlaceSelection = {
   placeId: string;
@@ -14,6 +15,8 @@ export type GooglePlaceSelection = {
   address: string;
   lat: number;
   lon: number;
+  /** Suggested operating region resolved from the place coordinates/address. */
+  region?: RegionLookup | null;
 };
 
 type Suggestion = {
@@ -144,6 +147,7 @@ export default function GoogleHotelSearch({
               latitude: number;
               longitude: number;
             };
+            region?: RegionLookup | null;
             error?: string;
           }
         | null;
@@ -164,6 +168,7 @@ export default function GoogleHotelSearch({
         address: place.address,
         lat: place.latitude,
         lon: place.longitude,
+        region: data.region ?? null,
       });
     } catch {
       setSearchError("Could not fetch that place from Google.");
@@ -247,17 +252,17 @@ export default function GoogleHotelSearch({
         <div
           id="google-hotel-suggestions"
           role="listbox"
-          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-[240px] overflow-y-auto rounded-[9px] border border-line-strong bg-paper shadow-[0_10px_28px_rgba(24,36,30,0.16)] py-1"
+          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-[280px] overflow-y-auto rounded-[9px] border border-line-strong bg-paper shadow-[0_10px_28px_rgba(24,36,30,0.16)] py-1"
         >
           {searchError ? (
-            <p className="px-3 py-2 text-[11px] font-semibold text-[#b45309]">
+            <p className="px-3 py-2 text-[12.5px] font-semibold text-[#b45309]">
               {searchError}
               <span className="block font-medium text-faint">
                 You can still type the name and address manually.
               </span>
             </p>
           ) : suggestions.length === 0 ? (
-            <p className="px-3 py-2 text-[11px] text-faint">
+            <p className="px-3 py-2 text-[12.5px] text-faint">
               {loading
                 ? "Searching Google…"
                 : "No Google results — keep typing or enter it manually."}
@@ -278,18 +283,18 @@ export default function GoogleHotelSearch({
                 }}
                 onMouseEnter={() => setActiveIndex(index)}
               >
-                <span className="block truncate text-xs font-semibold text-ink">
+                <span className="block truncate text-[13.5px] font-semibold text-ink">
                   {suggestion.mainText}
                 </span>
                 {suggestion.secondaryText && (
-                  <span className="block truncate text-[11px] text-faint">
+                  <span className="block truncate text-[12px] text-faint">
                     {suggestion.secondaryText}
                   </span>
                 )}
               </button>
             ))
           )}
-          <div className="border-t border-line px-3 py-1.5 text-right text-[9px] font-semibold tracking-[0.04em] text-faint">
+          <div className="border-t border-line px-3 py-1.5 text-right text-[10.5px] font-semibold tracking-[0.04em] text-faint">
             Powered by Google
           </div>
         </div>

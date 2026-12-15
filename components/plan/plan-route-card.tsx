@@ -12,6 +12,7 @@ import {
   Trash2,
   Wand2,
   WashingMachine,
+  X,
 } from "lucide-react";
 import type {
   PlanDay,
@@ -27,6 +28,7 @@ import {
   depotLabel,
   laundryLabel,
   normalizeStopDays,
+  routeDayBags,
 } from "../../lib/plan";
 import { cn } from "../ui/cn";
 import {
@@ -35,9 +37,12 @@ import {
   dropLine,
   routeCapacityTrack,
   routeCard,
-  routeCardDropBlocked,
   routeCardDropTarget,
+  routeCardDropWarning,
   routeCardSelected,
+  routeDayCap,
+  routeDayCapLabel,
+  routeDayCaps,
   routeDepotTag,
   routeDepotTagSecondary,
   routeDot,
@@ -94,7 +99,7 @@ type PlanRouteCardProps = {
   isPrimaryDepot: boolean;
   isSelected: boolean;
   isDropRoute: boolean;
-  isDropBlocked: boolean;
+  dropWarningReason: string | null;
   isUpdating: boolean;
   isAllView: boolean;
   isDayView: boolean;
@@ -126,6 +131,7 @@ type PlanRouteCardProps = {
     stop: PlanStop,
   ) => void;
   onEndDrag: () => void;
+  onUnassignStop: (hotelId: string) => void;
   onSetStopDays: (hotelId: string, days: PlanDay[]) => void;
   onMoveWithinRoute: (
     routeId: string,
@@ -147,7 +153,7 @@ export function PlanRouteCard({
   isPrimaryDepot,
   isSelected,
   isDropRoute,
-  isDropBlocked,
+  dropWarningReason,
   isUpdating,
   isAllView,
   isDayView,
@@ -167,6 +173,7 @@ export function PlanRouteCard({
   onStopDrop,
   onBeginDrag,
   onEndDrag,
+  onUnassignStop,
   onSetStopDays,
   onMoveWithinRoute,
   onOpenAddHotels,
@@ -175,6 +182,22 @@ export function PlanRouteCard({
   onDeleteRoute,
 }: PlanRouteCardProps) {
   const tone = capacityTone(computed?.total_bags ?? 0, route);
+  const isDropWarning = dropWarningReason !== null;
+  const dayBags = assignedVehicle ? routeDayBags(route) : null;
+  const overCapDays =
+    assignedVehicle && dayBags
+      ? (["day1", "day2"] as const).filter(
+          (day) => dayBags[day] > route.nominal_cap,
+        )
+      : [];
+  const overSafeDays =
+    assignedVehicle && dayBags
+      ? (["day1", "day2"] as const).filter(
+          (day) =>
+            dayBags[day] > route.max_load &&
+            dayBags[day] <= route.nominal_cap,
+        )
+      : [];
   const [expanded, setExpanded] = useState(() => isSelected);
 
   // Selecting the route elsewhere (map, inspector) reveals its hotels too.
@@ -185,10 +208,10 @@ export function PlanRouteCard({
   return (
     <section
       className={cn(
-        isDropBlocked
-          ? routeCardDropBlocked
-          : isDropRoute
-            ? routeCardDropTarget
+        isDropRoute
+          ? routeCardDropTarget
+          : isDropWarning
+            ? routeCardDropWarning
             : isSelected
               ? routeCardSelected
               : routeCard,
@@ -226,7 +249,12 @@ export function PlanRouteCard({
               </span>
             )}
             {!assignedVehicle && (
-              <span className={routeVehicleMissing}>No vehicle</span>
+              <span
+                className={routeVehicleMissing}
+                title="Assign a vehicle to enable capacity warnings"
+              >
+                No vehicle
+              </span>
             )}
             {route.is_custom && <span className={routeTag}>Custom</span>}
           </b>
@@ -234,7 +262,7 @@ export function PlanRouteCard({
             {computed?.total_hotels ?? 0} stops ·{" "}
             {formatRooms(computed?.total_rooms ?? 0)}
             {isUpdating ? " · updating path…" : ""}
-            {isDropBlocked ? " · not enough capacity" : ""}
+            {isDropWarning ? " · over capacity if moved" : ""}
           </span>
         </span>
         <span
@@ -261,6 +289,75 @@ export function PlanRouteCard({
           />
         </div>
       )}
+
+      {/* Day loads in All view so capacity limits are visible before dragging */}
+      {isAllView && assignedVehicle && dayBags && (
+        <div className={routeDayCaps} aria-label="Day loads">
+          {(["day1", "day2"] as const).map((day) => {
+            const bags = dayBags[day];
+            const dayTone = capacityTone(bags, route);
+            return (
+              <span
+                key={day}
+                className={routeDayCap[dayTone]}
+                title={`${day === "day1" ? "Day 1" : "Day 2"}: ${bags} of ${route.nominal_cap} bags · safe load ${route.max_load}`}
+              >
+                <span className={routeDayCapLabel}>
+                  {day === "day1" ? "D1" : "D2"}
+                </span>
+                {bags}/{route.nominal_cap}
+              </span>
+            );
+          })}
+          <span className="ml-auto text-[10px] font-medium text-faint">
+            safe {route.max_load}
+          </span>
+        </div>
+      )}
+
+      {/* Capacity warning while dragging a stop — dropping is still allowed */}
+      {dropWarningReason && (
+        <div className={routeWarningTone.warning} role="status">
+          <AlertTriangle size={12} />
+          <span>Warning — over capacity if moved: {dropWarningReason}</span>
+        </div>
+      )}
+
+      {/* Persistent capacity warnings in All view (warnings only, never blocking) */}
+      {isAllView && assignedVehicle && dayBags && overCapDays.length > 0 && (
+        <div className={routeWarningTone.error} role="status">
+          <AlertTriangle size={12} />
+          <span>
+            Over capacity —{" "}
+            {overCapDays
+              .map(
+                (day) =>
+                  `${day === "day1" ? "Day 1" : "Day 2"} ${dayBags[day]}/${route.nominal_cap} (+${
+                    dayBags[day] - route.nominal_cap
+                  } over)`,
+              )
+              .join(" · ")}
+          </span>
+        </div>
+      )}
+      {isAllView &&
+        assignedVehicle &&
+        dayBags &&
+        overCapDays.length === 0 &&
+        overSafeDays.length > 0 && (
+          <div className={routeWarningTone.warning} role="status">
+            <AlertTriangle size={12} />
+            <span>
+              Above safe load —{" "}
+              {overSafeDays
+                .map(
+                  (day) =>
+                    `${day === "day1" ? "Day 1" : "Day 2"} ${dayBags[day]}/${route.max_load}`,
+                )
+                .join(" · ")}
+            </span>
+          </div>
+        )}
 
       {/* Warnings */}
       {cardWarnings.slice(0, 2).map((issue) => (
@@ -439,6 +536,18 @@ export function PlanRouteCard({
                     >
                       <ChevronDown size={13} />
                     </button>
+                    <button
+                      type="button"
+                      className={stopAction}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onUnassignStop(stop.hotel_id);
+                      }}
+                      title="Move to Not on any route (temporary)"
+                      aria-label={`Move ${stop.name} to Not on any route`}
+                    >
+                      <X size={13} />
+                    </button>
                   </span>
                 )}
               </div>
@@ -450,7 +559,7 @@ export function PlanRouteCard({
         )}
         <button
           type="button"
-          className="mt-[7px] inline-flex items-center justify-center gap-1.5 h-[29px] rounded-md border border-line bg-paper text-[11px] font-bold text-ink-soft transition-colors hover:border-line-strong hover:bg-bone hover:text-ink"
+          className="mt-[8px] inline-flex items-center justify-center gap-1.5 h-[34px] rounded-md border border-line bg-paper text-[13px] font-bold text-ink-soft transition-colors hover:border-line-strong hover:bg-bone hover:text-ink"
           onClick={() => onOpenSummary(route.route_id)}
           title="Open route summary"
         >

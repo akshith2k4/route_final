@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { geocodeAddress } from "../../../../lib/geocoding";
 import { CityNotFoundError, requireCity } from "../../../../lib/cities";
+import { lookupRegionForPoint } from "../../../../lib/region-lookup";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,12 @@ export async function POST(request: Request, context: RouteContext) {
       address,
       cityRecord.displayName ?? cityRecord.name,
     );
-    return NextResponse.json({ result });
+    const region = await lookupRegionForPoint(
+      city,
+      result.latitude,
+      result.longitude,
+    ).catch(() => null);
+    return NextResponse.json({ result: { ...result, region } });
   } catch (error) {
     if (error instanceof CityNotFoundError) {
       return NextResponse.json({ error: "City not found." }, { status: 404 });

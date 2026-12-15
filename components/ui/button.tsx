@@ -9,8 +9,8 @@ const base =
   "inline-flex items-center justify-center gap-[6px] rounded-[7px] border font-semibold tracking-[-0.005em] cursor-pointer transition-all duration-[130ms] whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed";
 
 const sizes: Record<Size, string> = {
-  md: "h-[34px] px-[14px] text-[12.5px]",
-  sm: "h-[33px] px-[11px] text-[10px]",
+  md: "h-[42px] px-[17px] text-[14px]",
+  sm: "h-[40px] px-[14px] text-[13px]",
 };
 
 const variants: Record<Variant, string> = {

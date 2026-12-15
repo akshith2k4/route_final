@@ -25,9 +25,12 @@ import {
   depotLabel,
   formatDuration,
   normalizeStopDays,
+  resolveVehicle,
+  routeDayBags,
   routeDepot,
   routeDepotId,
   routesUsingVehicle,
+  stopCapacityBlocks,
 } from "../../lib/plan";
 import { cn } from "../ui/cn";
 import {
@@ -68,11 +71,14 @@ import {
   mutedText,
 } from "../ui/plan-styles";
 import {
+  capacityBlockLabel,
   capacityTone,
   formatBags,
+  formatDays,
   formatKm,
   shortRouteName,
   type PlanMode,
+  type UnassignedHotel,
 } from "./plan-types";
 
 type PlanInspectorProps = {
@@ -90,6 +96,7 @@ type PlanInspectorProps = {
   vehicles: PlanVehicle[];
   selectedRoute: PlanRoute | null;
   selectedStop: PlanStop | null;
+  selectedUnassignedHotel: UnassignedHotel | null;
   selectedStopIndex: number;
   selectedComputed: {
     total_hotels: number;
@@ -131,7 +138,6 @@ type PlanInspectorProps = {
   } | null;
   otherRoutesOnVehicle: PlanRoute[];
   moveTargets: PlanRoute[];
-  computedById: Map<string, { total_bags: number }>;
   onSelectStopDays: (hotelId: string, days: PlanDay[]) => void;
   onMoveWithinRoute: (
     routeId: string,
@@ -146,6 +152,8 @@ type PlanInspectorProps = {
   onSetLaundry: (routeId: string, laundryId: string) => void;
   onOptimizeRoute: (routeId: string) => void;
   onDeleteRoute: (routeId: string) => void;
+  onUnassignStop: (hotelId: string) => void;
+  onAssignUnassigned: (hotelId: string, routeId: string) => void;
   onOpenAddHotels: () => void;
   onOpenNewFacility: (role: "warehouse" | "laundry") => void;
 };
@@ -165,6 +173,7 @@ export function PlanInspector({
   vehicles,
   selectedRoute,
   selectedStop,
+  selectedUnassignedHotel,
   selectedStopIndex,
   selectedComputed,
   selectedComputedStop,
@@ -174,7 +183,6 @@ export function PlanInspector({
   selectedDay2,
   otherRoutesOnVehicle,
   moveTargets,
-  computedById,
   onSelectStopDays,
   onMoveWithinRoute,
   onMoveStopToRoute,
@@ -185,9 +193,21 @@ export function PlanInspector({
   onSetLaundry,
   onOptimizeRoute,
   onDeleteRoute,
+  onUnassignStop,
+  onAssignUnassigned,
   onOpenAddHotels,
   onOpenNewFacility,
 }: PlanInspectorProps) {
+  const moveTargetOptions = moveTargets.map((route) => ({
+    route,
+    blocks: selectedStop
+      ? stopCapacityBlocks(plan, route, selectedStop)
+      : [],
+  }));
+  const overCapacityMoveTargets = moveTargetOptions.filter(
+    (entry) => entry.blocks.length > 0,
+  );
+
   return (
     <>
       <aside
@@ -206,7 +226,84 @@ export function PlanInspector({
           <X size={14} />
         </button>
 
-        {mode === "plan" &&
+        {mode === "plan" && selectedUnassignedHotel ? (
+          <>
+            <div className={inspectorHead}>
+              <span className={eyebrow}>
+                <span
+                  className={inlineDot}
+                  style={{ background: "#c5933b" }}
+                />
+                Not on any route
+              </span>
+              <h2 className={inspectorTitle}>{selectedUnassignedHotel.name}</h2>
+              <p className={inspectorLede}>
+                {selectedUnassignedHotel.regionName ?? "No region"} · hotel
+                master, not assigned in this plan
+              </p>
+            </div>
+
+            <div className={metrics}>
+              <div className={metric}>
+                <span>Days</span>
+                <b>{formatDays(selectedUnassignedHotel.days)}</b>
+              </div>
+              <div className={metric}>
+                <span>Bags</span>
+                <b>{formatBags(selectedUnassignedHotel.loadBags)}</b>
+              </div>
+              <div className={metric}>
+                <span>Rooms</span>
+                <b>{selectedUnassignedHotel.rooms}</b>
+              </div>
+              <div className={metric}>
+                <span>On site</span>
+                <b>{selectedUnassignedHotel.serviceMins} min</b>
+              </div>
+            </div>
+
+            <div className={inspectorSection}>
+              <h3>Add to a route</h3>
+              <label className={field}>
+                <span>Choose a route</span>
+                <select
+                  value=""
+                  onChange={(event) => {
+                    if (!event.target.value) return;
+                    onAssignUnassigned(
+                      selectedUnassignedHotel.hotelId,
+                      event.target.value,
+                    );
+                  }}
+                >
+                  <option value="">Choose a route…</option>
+                  {plan.routes.map((route) => (
+                    <option key={route.route_id} value={route.route_id}>
+                      {shortRouteName(route.name)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className={inspectorNote}>
+                Temporarily kept out of all routes. Pick a route or drag it
+                from the tray to assign it.
+              </p>
+              <button
+                type="button"
+                className={inspectorWideButton}
+                onClick={() =>
+                  onFocusStop(
+                    selectedUnassignedHotel.lat,
+                    selectedUnassignedHotel.lon,
+                  )
+                }
+              >
+                <MapPin size={14} />
+                Focus on map
+              </button>
+            </div>
+          </>
+        ) : mode === "plan" &&
         selectedStop &&
         selectedComputed &&
         selectedComputedStop ? (
@@ -357,24 +454,43 @@ export function PlanInspector({
                     }}
                   >
                     <option value="">Choose a route…</option>
-                    {moveTargets.map((r) => {
-                      const target = computedById.get(r.route_id);
-                      const targetBags = target?.total_bags ?? 0;
-                      const fits =
-                        targetBags + selectedStop.load_bags <= r.nominal_cap;
+                    {moveTargetOptions.map(({ route: r, blocks }) => {
+                      const hasVehicle = resolveVehicle(plan, r) !== null;
+                      const dayBags = routeDayBags(r);
+                      const loadLabel = hasVehicle
+                        ? `D1 ${dayBags.day1}/${r.nominal_cap} · D2 ${dayBags.day2}/${r.nominal_cap}`
+                        : `D1 ${dayBags.day1} · D2 ${dayBags.day2} bags`;
                       return (
-                        <option
-                          key={r.route_id}
-                          value={r.route_id}
-                          disabled={!fits}
-                        >
-                          {shortRouteName(r.name)} · {targetBags}/{r.max_load}{" "}
-                          bags{fits ? "" : " · over capacity"}
+                        <option key={r.route_id} value={r.route_id}>
+                          {shortRouteName(r.name)} · {loadLabel}
+                          {blocks.length > 0
+                            ? ` · over capacity: ${capacityBlockLabel(blocks)}`
+                            : ""}
                         </option>
                       );
                     })}
                   </select>
                 </label>
+                <button
+                  type="button"
+                  className={inspectorWideButton}
+                  onClick={() => onUnassignStop(selectedStop.hotel_id)}
+                >
+                  <X size={14} />
+                  Move to Not on any route
+                </button>
+                {overCapacityMoveTargets.length > 0 && (
+                  <p className={inspectorNoteWarning}>
+                    Over capacity if moved:{" "}
+                    {overCapacityMoveTargets
+                      .map(
+                        ({ route: r, blocks }) =>
+                          `${shortRouteName(r.name)} (${capacityBlockLabel(blocks)})`,
+                      )
+                      .join("; ")}
+                    . You can still move it and adjust the vehicle later.
+                  </p>
+                )}
               </div>
             )}
 
@@ -429,13 +545,13 @@ export function PlanInspector({
                   <button
                     type="button"
                     onClick={() => onOpenNewFacility("warehouse")}
-                    className="text-xs font-medium text-green hover:underline"
+                    className="text-[13px] font-medium text-green hover:underline"
                   >
                     + Add warehouse
                   </button>
                   <Link
                     href={`/${cityId}/facilities`}
-                    className="text-xs text-muted hover:text-ink underline"
+                    className="text-[13px] text-muted hover:text-ink underline"
                   >
                     Manage
                   </Link>
@@ -559,13 +675,13 @@ export function PlanInspector({
                     <button
                       type="button"
                       onClick={() => onOpenNewFacility("laundry")}
-                      className="text-xs font-medium text-green hover:underline"
+                      className="text-[13px] font-medium text-green hover:underline"
                     >
                       + New laundry
                     </button>
                     <Link
                       href={`/${cityId}/facilities`}
-                      className="text-xs text-muted hover:text-ink underline"
+                      className="text-[13px] text-muted hover:text-ink underline"
                     >
                       Manage
                     </Link>

@@ -210,7 +210,7 @@ const SHOW_DISPATCH_AND_STUDIO = false;
 
   return (
     <div className={`app [display:flex] [flex-direction:column] [width:100%] [height:100svh] [min-height:0] [overflow:hidden] [background:var(--bone)] max-[760px]:[height:auto] max-[760px]:[min-height:100svh] max-[760px]:[overflow:visible]`}>
-      <header className={`topbar [position:relative] [z-index:40] [display:grid] [flex:0_0_auto] [grid-template-columns:1fr_auto_1fr] [align-items:center] [gap:18px] [height:66px] [padding:0_22px] [border-bottom:1px_solid_var(--line)] [background:rgba(255,_255,_255,_0.94)] [backdrop-filter:blur(14px)] max-[900px]:[grid-template-columns:1fr_auto] max-[760px]:[position:sticky] max-[760px]:[top:0] max-[760px]:[grid-template-columns:1fr_auto] max-[760px]:[gap:10px] max-[760px]:[height:60px] max-[760px]:[padding:0_16px] max-[560px]:[height:58px] max-[560px]:[padding:0_12px] [position:relative] [z-index:40] [display:grid] [flex:0_0_auto] [grid-template-columns:1fr_auto_1fr] [align-items:center] [gap:18px] [height:66px] [padding:0_22px] [border-bottom:1px_solid_var(--line)] [background:rgba(255,_255,_255,_0.94)] [backdrop-filter:blur(14px)] max-[900px]:[grid-template-columns:1fr_auto] max-[760px]:[position:sticky] max-[760px]:[top:0] max-[760px]:[grid-template-columns:1fr_auto] max-[760px]:[gap:10px] max-[760px]:[height:60px] max-[760px]:[padding:0_16px] max-[560px]:[height:58px] max-[560px]:[padding:0_12px]`}>
+      <header className={`plan-topbar topbar [position:relative] [z-index:40] [display:grid] [flex:0_0_auto] [grid-template-columns:1fr_auto_1fr] [align-items:center] [gap:18px] [height:76px] [padding:0_22px] [border-bottom:1px_solid_var(--line)] [background:rgba(255,_255,_255,_0.94)] [backdrop-filter:blur(14px)] max-[900px]:[grid-template-columns:1fr_auto] max-[760px]:[position:sticky] max-[760px]:[top:0] max-[760px]:[grid-template-columns:1fr_auto] max-[760px]:[gap:10px] max-[760px]:[height:60px] max-[760px]:[padding:0_16px] max-[560px]:[height:58px] max-[560px]:[padding:0_12px] [position:relative] [z-index:40] [display:grid] [flex:0_0_auto] [grid-template-columns:1fr_auto_1fr] [align-items:center] [gap:18px] [height:76px] [padding:0_22px] [border-bottom:1px_solid_var(--line)] [background:rgba(255,_255,_255,_0.94)] [backdrop-filter:blur(14px)] max-[900px]:[grid-template-columns:1fr_auto] max-[760px]:[position:sticky] max-[760px]:[top:0] max-[760px]:[grid-template-columns:1fr_auto] max-[760px]:[gap:10px] max-[760px]:[height:60px] max-[760px]:[padding:0_16px] max-[560px]:[height:58px] max-[560px]:[padding:0_12px]`}>
         <div className="flex min-w-0 items-center gap-3 justify-self-start">
         <button
           type="button"
@@ -218,18 +218,18 @@ const SHOW_DISPATCH_AND_STUDIO = false;
           onClick={resetView}
           aria-label="LinenGrass — reset the view"
         >
-          <span className={`brand-mark [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:transparent] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#f1f1ef] [.brand:hover_&]:[transform:translateY(-1px)] [&_img]:[width:32px] [&_img]:[height:32px] max-[560px]:[width:32px] max-[560px]:[height:32px] [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:transparent] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#f1f1ef] [.brand:hover_&]:[transform:translateY(-1px)] [&_img]:[width:32px] [&_img]:[height:32px] max-[560px]:[width:32px] max-[560px]:[height:32px]`} aria-hidden="true">
+          <span className={`brand-mark [display:grid] [flex:0_0_auto] [width:40px] [height:40px] [place-items:center] [border-radius:10px] [background:transparent] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#f1f1ef] [.brand:hover_&]:[transform:translateY(-1px)] [&_img]:[width:36px] [&_img]:[height:36px] max-[560px]:[width:36px] max-[560px]:[height:36px] [display:grid] [flex:0_0_auto] [width:40px] [height:40px] [place-items:center] [border-radius:10px] [background:transparent] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#f1f1ef] [.brand:hover_&]:[transform:translateY(-1px)] [&_img]:[width:36px] [&_img]:[height:36px] max-[560px]:[width:36px] max-[560px]:[height:36px]`} aria-hidden="true">
             <BrandLogo />
           </span>
           <span className={`brand-copy [display:flex] [flex-direction:column] [gap:1px] [line-height:1.1] [display:flex] [flex-direction:column] [gap:1px] [line-height:1.1]`}>
-            <span className={`brand-name [font-size:15px] [font-weight:600] [letter-spacing:-0.025em] max-[560px]:[font-size:14px] [font-size:15px] [font-weight:600] [letter-spacing:-0.025em] max-[560px]:[font-size:14px]`}>LinenGrass</span>
-            <span className={`brand-sub [color:var(--faint)] [font-size:8.5px] [font-weight:600] [letter-spacing:0.14em] [text-transform:uppercase] max-[760px]:[display:none] [color:var(--faint)] [font-size:8.5px] [font-weight:600] [letter-spacing:0.14em] [text-transform:uppercase] max-[760px]:[display:none]`}>Field atlas</span>
+            <span className={`brand-name [font-size:19px] [font-weight:600] [letter-spacing:-0.025em] max-[560px]:[font-size:16px] [font-size:19px] [font-weight:600] [letter-spacing:-0.025em] max-[560px]:[font-size:16px]`}>LinenGrass</span>
+            <span className={`brand-sub [color:var(--faint)] [font-size:11px] [font-weight:600] [letter-spacing:0.14em] [text-transform:uppercase] max-[760px]:[display:none] [color:var(--faint)] [font-size:11px] [font-weight:600] [letter-spacing:0.14em] [text-transform:uppercase] max-[760px]:[display:none]`}>Field atlas</span>
           </span>
         </button>
           <CitySwitcher cities={cities} currentCityId={cityId} />
           <Link
             href="/admin/cities/new"
-            className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-paper px-2.5 py-1.5 text-[11px] font-semibold text-ink transition-colors hover:bg-bone"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-paper px-3 py-2 text-[12.5px] font-semibold text-ink transition-colors hover:bg-bone"
             title="Create a new city"
             aria-label="Create a new city"
           >
@@ -238,10 +238,10 @@ const SHOW_DISPATCH_AND_STUDIO = false;
           </Link>
         </div>
 
-        <nav className={`topnav [display:flex] [align-items:center] [gap:2px] [padding:3px] [border:1px_solid_var(--line)] [border-radius:10px] [background:var(--paper)] max-[900px]:[display:none]`} aria-label="Primary">
+        <nav className={`topnav [display:flex] [align-items:center] [gap:2px] [padding:3px] [border:1px_solid_var(--line)] [border-radius:10px] [background:var(--paper)] max-[1180px]:[display:none]`} aria-label="Primary">
           <button
             type="button"
-            className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "manual" ? `topnav__item--active [background:transparent] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
+            className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:36px] [padding:0_14px] [border-radius:7px] [color:var(--muted)] [font-size:13px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "manual" ? `topnav__item--active [background:transparent] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
             onClick={() => {
               setActiveWorkspace("manual");
               setSelectedRouteIndex(null);
@@ -249,30 +249,30 @@ const SHOW_DISPATCH_AND_STUDIO = false;
             }}
           >
             Manual routes
-            <span className={`topnav__live-pill [display:inline-flex] [align-items:center] [gap:4px] [margin-left:6px] [padding:2px_7px] [border:1px_solid_rgba(16,_185,_129,_0.35)] [border-radius:999px] [background:rgba(16,_185,_129,_0.12)] [color:#065f46] [font-size:9px] [font-weight:700] [text-transform:uppercase] [letter-spacing:0.05em] [line-height:1] before:[content:""] before:[display:inline-block] before:[width:5px] before:[height:5px] before:[border-radius:50%] before:[background:#10b981] before:[box-shadow:0_0_6px_rgba(16,_185,_129,_0.8)] before:[animation:pulse-dot_1.8s_cubic-bezier(0.4,_0,_0.6,_1)_infinite]`}>{manualRoutes.length} Routes</span>
+            <span className={`topnav__live-pill [display:inline-flex] [align-items:center] [gap:4px] [margin-left:6px] [padding:2px_7px] [border:1px_solid_rgba(16,_185,_129,_0.35)] [border-radius:999px] [background:rgba(16,_185,_129,_0.12)] [color:#065f46] [font-size:10.5px] [font-weight:700] [text-transform:uppercase] [letter-spacing:0.05em] [line-height:1] before:[content:""] before:[display:inline-block] before:[width:5px] before:[height:5px] before:[border-radius:50%] before:[background:#10b981] before:[box-shadow:0_0_6px_rgba(16,_185,_129,_0.8)] before:[animation:pulse-dot_1.8s_cubic-bezier(0.4,_0,_0.6,_1)_infinite]`}>{manualRoutes.length} Routes</span>
           </button>
           {activeWorkspace === "manual" && manualRoutes.length > 0 && !buildingManualRoutes && (
             <button
               type="button"
               onClick={() => setBuildingManualRoutes(true)}
-              className="topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] hover:[background:var(--bone)] hover:[color:var(--ink)]"
+              className="topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:36px] [padding:0_14px] [border-radius:7px] [color:var(--muted)] [font-size:13px] [font-weight:600] hover:[background:var(--bone)] hover:[color:var(--ink)]"
             >
               Edit routes
             </button>
           )}
-          <Link className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)]`} href={`/${cityId}/plan`}>
+          <Link className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:36px] [padding:0_14px] [border-radius:7px] [color:var(--muted)] [font-size:13px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)]`} href={`/${cityId}/plan`}>
             Plan canvas
             <ArrowUpRight size={11} />
           </Link>
-          <Link className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)]`} href={`/${cityId}/facilities`}>
+          <Link className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:36px] [padding:0_14px] [border-radius:7px] [color:var(--muted)] [font-size:13px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)]`} href={`/${cityId}/facilities`}>
             Facilities
             <ArrowUpRight size={11} />
           </Link>
-          <Link className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)]`} href={`/${cityId}/hotels`}>
+          <Link className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:36px] [padding:0_14px] [border-radius:7px] [color:var(--muted)] [font-size:13px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)]`} href={`/${cityId}/hotels`}>
             Hotels
             <ArrowUpRight size={11} />
           </Link>
-          <Link className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)]`} href={`/${cityId}/vehicles`}>
+          <Link className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:36px] [padding:0_14px] [border-radius:7px] [color:var(--muted)] [font-size:13px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)]`} href={`/${cityId}/vehicles`}>
             Vehicles
             <ArrowUpRight size={11} />
           </Link>
@@ -280,7 +280,7 @@ const SHOW_DISPATCH_AND_STUDIO = false;
             <>
               <button
                 type="button"
-                className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "dispatch" ? `topnav__item--active [background:transparent] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
+                className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:36px] [padding:0_14px] [border-radius:7px] [color:var(--muted)] [font-size:13px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "dispatch" ? `topnav__item--active [background:transparent] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
                 onClick={() => {
                   setActiveWorkspace("dispatch");
                   setSelectedRouteIndex(null);
@@ -288,11 +288,11 @@ const SHOW_DISPATCH_AND_STUDIO = false;
                 }}
               >
                 Dispatch
-                <span className={`topnav__live-pill [display:inline-flex] [align-items:center] [gap:4px] [margin-left:6px] [padding:2px_7px] [border:1px_solid_rgba(16,_185,_129,_0.35)] [border-radius:999px] [background:rgba(16,_185,_129,_0.12)] [color:#065f46] [font-size:9px] [font-weight:700] [text-transform:uppercase] [letter-spacing:0.05em] [line-height:1] before:[content:""] before:[display:inline-block] before:[width:5px] before:[height:5px] before:[border-radius:50%] before:[background:#10b981] before:[box-shadow:0_0_6px_rgba(16,_185,_129,_0.8)] before:[animation:pulse-dot_1.8s_cubic-bezier(0.4,_0,_0.6,_1)_infinite]`}>Live plan</span>
+                <span className={`topnav__live-pill [display:inline-flex] [align-items:center] [gap:4px] [margin-left:6px] [padding:2px_7px] [border:1px_solid_rgba(16,_185,_129,_0.35)] [border-radius:999px] [background:rgba(16,_185,_129,_0.12)] [color:#065f46] [font-size:10.5px] [font-weight:700] [text-transform:uppercase] [letter-spacing:0.05em] [line-height:1] before:[content:""] before:[display:inline-block] before:[width:5px] before:[height:5px] before:[border-radius:50%] before:[background:#10b981] before:[box-shadow:0_0_6px_rgba(16,_185,_129,_0.8)] before:[animation:pulse-dot_1.8s_cubic-bezier(0.4,_0,_0.6,_1)_infinite]`}>Live plan</span>
               </button>
               <button
                 type="button"
-                className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:28px] [padding:0_11px] [border-radius:7px] [color:var(--muted)] [font-size:11.5px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "studio" ? `topnav__item--active [background:transparent] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
+                className={`topnav__item [display:inline-flex] [align-items:center] [gap:6px] [height:36px] [padding:0_14px] [border-radius:7px] [color:var(--muted)] [font-size:13px] [font-weight:600] [letter-spacing:-0.005em] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[background:var(--bone)] [&:hover:not(.topnav__item--active):not(.topnav__item--disabled)]:[color:var(--ink)] ${activeWorkspace === "studio" ? `topnav__item--active [background:transparent] [box-shadow:0_1px_2px_rgba(24,_36,_30,_0.18)]` : ""}`}
                 onClick={() => {
                   setActiveWorkspace("studio");
                   setSelectedRouteIndex(null);
@@ -300,14 +300,14 @@ const SHOW_DISPATCH_AND_STUDIO = false;
                 }}
               >
                 Studio
-                <span className={`topnav__studio-pill [display:inline-flex] [align-items:center] [gap:4px] [margin-left:6px] [padding:2px_7px] [border:1px_solid_rgba(139,_92,_246,_0.35)] [border-radius:999px] [background:rgba(139,_92,_246,_0.12)] [color:#6d28d9] [font-size:9px] [font-weight:700] [text-transform:uppercase] [letter-spacing:0.05em] [line-height:1] before:[content:""] before:[display:inline-block] before:[width:5px] before:[height:5px] before:[border-radius:50%] before:[background:#8b5cf6] before:[box-shadow:0_0_6px_rgba(139,_92,_246,_0.8)]`}>Custom plan</span>
+                <span className={`topnav__studio-pill [display:inline-flex] [align-items:center] [gap:4px] [margin-left:6px] [padding:2px_7px] [border:1px_solid_rgba(139,_92,_246,_0.35)] [border-radius:999px] [background:rgba(139,_92,_246,_0.12)] [color:#6d28d9] [font-size:10.5px] [font-weight:700] [text-transform:uppercase] [letter-spacing:0.05em] [line-height:1] before:[content:""] before:[display:inline-block] before:[width:5px] before:[height:5px] before:[border-radius:50%] before:[background:#8b5cf6] before:[box-shadow:0_0_6px_rgba(139,_92,_246,_0.8)]`}>Custom plan</span>
               </button>
             </>
           )}
         </nav>
 
         <div className={`topbar__actions [display:flex] [align-items:center] [justify-self:end] [gap:14px] [min-width:0] max-[560px]:[gap:0] [display:flex] [align-items:center] [justify-self:end] [gap:14px] [min-width:0] max-[560px]:[gap:0]`}>
-          <div className={`topbar-stat [display:flex] [align-items:center] [gap:7px] [color:var(--muted)] [font-size:10.5px] [white-space:nowrap] [&_b]:[color:var(--ink)] [&_b]:[font-weight:600] [&_b]:[font-variant-numeric:tabular-nums] max-[1180px]:[display:none] [display:flex] [align-items:center] [gap:7px] [color:var(--muted)] [font-size:10.5px] [white-space:nowrap] [&_b]:[color:var(--ink)] [&_b]:[font-weight:600] [&_b]:[font-variant-numeric:tabular-nums] max-[1180px]:[display:none]`}>
+          <div className={`topbar-stat [display:flex] [align-items:center] [gap:7px] [color:var(--muted)] [font-size:12px] [white-space:nowrap] [&_b]:[color:var(--ink)] [&_b]:[font-weight:600] [&_b]:[font-variant-numeric:tabular-nums] max-[1180px]:[display:none] [display:flex] [align-items:center] [gap:7px] [color:var(--muted)] [font-size:12px] [white-space:nowrap] [&_b]:[color:var(--ink)] [&_b]:[font-weight:600] [&_b]:[font-variant-numeric:tabular-nums] max-[1180px]:[display:none]`}>
             <span className={`topbar-stat__dot [width:5px] [height:5px] [border-radius:50%] [background:#3c7a55] [box-shadow:0_0_0_3px_rgba(60,_122,_85,_0.11)] [width:5px] [height:5px] [border-radius:50%] [background:#3c7a55] [box-shadow:0_0_0_3px_rgba(60,_122,_85,_0.11)]`} />
             <span>
               {activeWorkspace === "manual" ? (
