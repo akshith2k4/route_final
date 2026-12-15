@@ -70,12 +70,46 @@ async function regionIdByName(
   return map;
 }
 
-async function mergeMasterData(cityId: string, plan: Plan): Promise<Plan> {
+type MasterTables = {
+  hotelRows: (typeof hotels.$inferSelect)[];
+  vehicleRows: (typeof vehicles.$inferSelect)[];
+  facilityRows: (typeof facilities.$inferSelect)[];
+};
+
+const MASTER_TABLES_CACHE_TTL_MS = 60_000;
+const masterTablesCache = new Map<
+  string,
+  { expiresAt: number; value: MasterTables }
+>();
+
+const PLAN_BY_ID_CACHE_TTL_MS = 60_000;
+const planByIdCache = new Map<
+  string,
+  { expiresAt: number; value: StoredPlan }
+>();
+
+/** Master tables for a city, briefly cached (invalidated on mutation). */
+async function getMasterTables(cityId: string): Promise<MasterTables> {
+  const cached = masterTablesCache.get(cityId);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
   const [hotelRows, vehicleRows, facilityRows] = await Promise.all([
     db.select().from(hotels).where(eq(hotels.cityId, cityId)),
     db.select().from(vehicles).where(eq(vehicles.cityId, cityId)),
     db.select().from(facilities).where(eq(facilities.cityId, cityId)),
   ]);
+
+  const value: MasterTables = { hotelRows, vehicleRows, facilityRows };
+  masterTablesCache.set(cityId, {
+    expiresAt: Date.now() + MASTER_TABLES_CACHE_TTL_MS,
+    value,
+  });
+  return value;
+}
+
+async function mergeMasterData(cityId: string, plan: Plan): Promise<Plan> {
+  const { hotelRows, vehicleRows, facilityRows } =
+    await getMasterTables(cityId);
 
   const regionIds = await regionIdByName(cityId);
 
@@ -356,6 +390,10 @@ export async function getPlanById(
   cityId: string,
   id: string,
 ): Promise<StoredPlan | null> {
+  const cacheKey = `${cityId}:${id}`;
+  const cached = planByIdCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
   const [row] = await db
     .select()
     .from(plans)
@@ -364,13 +402,18 @@ export async function getPlanById(
 
   if (!row) return null;
 
-  return {
+  const stored: StoredPlan = {
     id: row.id,
     name: row.name,
     plan: await mergeMasterData(cityId, { ...row.data, plan_id: row.id }),
     version: row.version,
     updatedAt: row.updatedAt.toISOString(),
   };
+  planByIdCache.set(cacheKey, {
+    expiresAt: Date.now() + PLAN_BY_ID_CACHE_TTL_MS,
+    value: stored,
+  });
+  return stored;
 }
 
 const PLAN_CACHE_TTL_MS = 60_000;
@@ -380,14 +423,27 @@ const initialPlanCache = new Map<
 >();
 
 export function clearPlanCache(cityId?: string): void {
-  if (cityId) {
-    for (const key of Array.from(initialPlanCache.keys())) {
-      if (key.startsWith(`${cityId}:`)) {
-        initialPlanCache.delete(key);
-      }
+  const clearForCity = (
+    cache: Map<string, { expiresAt: number; value: unknown }>,
+  ) => {
+    if (!cityId) {
+      cache.clear();
+      return;
     }
+    for (const key of Array.from(cache.keys())) {
+      if (key.startsWith(`${cityId}:`)) cache.delete(key);
+    }
+  };
+  clearForCity(
+    initialPlanCache as Map<string, { expiresAt: number; value: unknown }>,
+  );
+  clearForCity(
+    planByIdCache as Map<string, { expiresAt: number; value: unknown }>,
+  );
+  if (cityId) {
+    masterTablesCache.delete(cityId);
   } else {
-    initialPlanCache.clear();
+    masterTablesCache.clear();
   }
 }
 

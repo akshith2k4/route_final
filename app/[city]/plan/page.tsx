@@ -33,18 +33,24 @@ export default async function PlanPage({
 }: PlanPageProps) {
   const { city: slug } = await params;
   const { plan: requestedPlan } = await searchParams;
+  const preferredPlanId =
+    typeof requestedPlan === "string" ? requestedPlan : undefined;
 
-  const context = await getCityContext(slug);
+  // Load the city context and the stored plan concurrently. The baseline
+  // plan is only needed to seed the very first stored plan for a city, so
+  // fall back to seeding from it when no stored plan exists yet.
+  const [context, storedInitial] = await Promise.all([
+    getCityContext(slug),
+    getInitialPlan(slug, null, preferredPlanId).catch(() => null),
+  ]);
   if (!context) notFound();
 
   const { city, regions, hexMap, travelMatrix, planGeometries, baselinePlan } =
     context;
 
-  const initial = await getInitialPlan(
-    city.id,
-    baselinePlan,
-    typeof requestedPlan === "string" ? requestedPlan : undefined,
-  );
+  const initial =
+    storedInitial ??
+    (await getInitialPlan(city.id, baselinePlan, preferredPlanId));
 
   return (
     <PlanCanvas
