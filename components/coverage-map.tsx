@@ -783,7 +783,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
         />
 
         {status === "loading" && (
-          <div className={`map-skeleton [position:absolute] [inset:0] [z-index:20] [display:grid] [place-items:center] [background-color:#ece6d9] [background-image:radial-gradient(_rgba(24,_36,_30,_0.13)_0.8px,_transparent_0.8px_)] [background-size:20px_20px]`} aria-hidden="true">
+          <div className={`map-skeleton [position:absolute] [inset:0] [z-index:20] [display:grid] [place-items:center] [background-color:#f4f4f2] [background-image:radial-gradient(_rgba(24,_36,_30,_0.13)_0.8px,_transparent_0.8px_)] [background-size:20px_20px]`} aria-hidden="true">
             <div className={`map-skeleton__card [display:flex] [align-items:center] [gap:10px] [padding:12px_15px] [border:1px_solid_var(--line)] [border-radius:10px] [background:var(--paper)] [box-shadow:0_8px_28px_rgba(24,_36,_30,_0.1)] [color:var(--muted)] [font-size:10.5px] [font-weight:500]`}>
               <span className={`spinner [width:13px] [height:13px] [border:2px_solid_var(--line-strong)] [border-top-color:var(--green)] [border-radius:50%] [animation:spin_0.8s_linear_infinite]`} />
               Plotting the route footprint
@@ -807,7 +807,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
           </div>
         )}
 
-        <div className={`map-context [position:absolute] [top:16px] [left:16px] [z-index:6] [display:flex] [align-items:center] [gap:7px] [max-width:calc(100%_-_124px)] [height:32px] [padding:0_6px_0_10px] [border:1px_solid_var(--line-strong)] [border-radius:8px] [background:rgba(251,_248,_241,_0.92)] [box-shadow:0_2px_10px_rgba(24,_36,_30,_0.08)] [font-size:10px] [font-weight:600] [backdrop-filter:blur(9px)] max-[760px]:[top:12px] max-[760px]:[left:12px] max-[760px]:[max-width:calc(100%_-_64px)] max-[560px]:[gap:6px] max-[560px]:[height:30px] max-[560px]:[padding-left:9px] max-[560px]:[font-size:9.5px]`}>
+        <div className={`map-context [position:absolute] [top:16px] [left:16px] [z-index:6] [display:flex] [align-items:center] [gap:7px] [max-width:calc(100%_-_124px)] [height:32px] [padding:0_6px_0_10px] [border:1px_solid_var(--line-strong)] [border-radius:8px] [background:rgba(255,_255,_255,_0.92)] [box-shadow:0_2px_10px_rgba(24,_36,_30,_0.08)] [font-size:10px] [font-weight:600] [backdrop-filter:blur(9px)] max-[760px]:[top:12px] max-[760px]:[left:12px] max-[760px]:[max-width:calc(100%_-_64px)] max-[560px]:[gap:6px] max-[560px]:[height:30px] max-[560px]:[padding-left:9px] max-[560px]:[font-size:9.5px]`}>
           {workspace === "dispatch" ? (
             activeRouteOnMap ? (
               <>
@@ -869,7 +869,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
           )}
         </div>
 
-        <div className={`map-toolbar [position:absolute] [top:16px] [right:16px] [z-index:6] [display:flex] [flex-direction:column] [gap:1px] [padding:3px] [border:1px_solid_var(--line-strong)] [border-radius:10px] [background:rgba(251,_248,_241,_0.94)] [box-shadow:0_6px_20px_rgba(24,_36,_30,_0.12)] [backdrop-filter:blur(9px)] max-[760px]:[top:12px] max-[760px]:[right:12px]`} role="group" aria-label="Map controls">
+        <div className={`map-toolbar [position:absolute] [top:16px] [right:16px] [z-index:6] [display:flex] [flex-direction:column] [gap:1px] [padding:3px] [border:1px_solid_var(--line-strong)] [border-radius:10px] [background:rgba(255,_255,_255,_0.94)] [box-shadow:0_6px_20px_rgba(24,_36,_30,_0.12)] [backdrop-filter:blur(9px)] max-[760px]:[top:12px] max-[760px]:[right:12px]`} role="group" aria-label="Map controls">
           <button
             type="button"
             className={`map-tool [display:grid] [width:31px] [height:31px] [place-items:center] [border-radius:7px] [color:var(--ink-soft)] [transition:background_140ms_ease,_color_140ms_ease] hover:[background:var(--bone)] hover:[color:var(--ink)] [background:var(--bone)] [color:var(--ink)] disabled:[opacity:0.32] max-[560px]:[width:30px] max-[560px]:[height:30px]`}
@@ -916,7 +916,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
         </div>
 
         {
-          <div className={`map-legend [position:absolute] [bottom:16px] [left:16px] [z-index:6] [width:202px] [padding:10px_11px_9px] [border:1px_solid_var(--line-strong)] [border-radius:11px] [background:rgba(251,_248,_241,_0.94)] [box-shadow:0_8px_26px_rgba(24,_36,_30,_0.13)] [backdrop-filter:blur(10px)] max-[760px]:[display:none] map-legend--dispatch [max-width:240px]`} aria-label="Dispatch legend">
+          <div className={`map-legend [position:absolute] [bottom:16px] [left:16px] [z-index:6] [width:202px] [padding:10px_11px_9px] [border:1px_solid_var(--line-strong)] [border-radius:11px] [background:rgba(255,_255,_255,_0.94)] [box-shadow:0_8px_26px_rgba(24,_36,_30,_0.13)] [backdrop-filter:blur(10px)] max-[760px]:[display:none] map-legend--dispatch [max-width:240px]`} aria-label="Dispatch legend">
             <div className={`map-legend__head [display:flex] [align-items:center] [justify-content:space-between] [gap:8px] [margin-bottom:6px] [color:var(--muted)] [font-size:7.5px] [font-weight:700] [letter-spacing:0.1em] [text-transform:uppercase]`}>
               <span>
                 {workspace === "studio"

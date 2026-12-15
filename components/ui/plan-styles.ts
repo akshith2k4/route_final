@@ -23,7 +23,7 @@ export const dialogWide = "[--plan-dialog-w:640px]";
 export const dialogMedium = "[--plan-dialog-w:620px]";
 
 export const dialogField =
-  "flex flex-col gap-1.5 mb-3 [&>span]:text-muted [&>span]:text-[8.5px] [&>span]:font-bold [&>span]:tracking-[0.09em] [&>span]:uppercase [&_input:not([type=checkbox]):not([type=radio])]:h-[43px] [&_input:not([type=checkbox]):not([type=radio])]:px-[11px] [&_input:not([type=checkbox]):not([type=radio])]:border [&_input:not([type=checkbox]):not([type=radio])]:border-line-strong [&_input:not([type=checkbox]):not([type=radio])]:rounded-[9px] [&_input:not([type=checkbox]):not([type=radio])]:outline-none [&_input:not([type=checkbox]):not([type=radio])]:bg-paper [&_input:not([type=checkbox]):not([type=radio])]:text-ink [&_input:not([type=checkbox]):not([type=radio])]:text-xs [&_input:not([type=checkbox]):not([type=radio])]:transition-[border-color,box-shadow,background] [&_input:not([type=checkbox]):not([type=radio])]:duration-150 [&_input:not([type=checkbox]):not([type=radio]):focus]:border-green [&_input:not([type=checkbox]):not([type=radio]):focus]:bg-[#fffefb] [&_input:not([type=checkbox]):not([type=radio]):focus]:shadow-[0_0_0_3px_rgba(45,91,66,0.1)] [&_select]:h-[43px] [&_select]:px-[11px] [&_select]:border [&_select]:border-line-strong [&_select]:rounded-[9px] [&_select]:outline-none [&_select]:bg-paper [&_select]:text-ink [&_select]:text-xs [&_select]:cursor-pointer [&_select]:transition-[border-color,box-shadow,background] [&_select]:duration-150 [&_select:focus]:border-green [&_select:focus]:bg-[#fffefb] [&_select:focus]:shadow-[0_0_0_3px_rgba(45,91,66,0.1)]";
+  "flex flex-col gap-1.5 mb-3 [&>span]:text-muted [&>span]:text-[8.5px] [&>span]:font-bold [&>span]:tracking-[0.09em] [&>span]:uppercase [&_input:not([type=checkbox]):not([type=radio])]:h-[43px] [&_input:not([type=checkbox]):not([type=radio])]:px-[11px] [&_input:not([type=checkbox]):not([type=radio])]:border [&_input:not([type=checkbox]):not([type=radio])]:border-line-strong [&_input:not([type=checkbox]):not([type=radio])]:rounded-[9px] [&_input:not([type=checkbox]):not([type=radio])]:outline-none [&_input:not([type=checkbox]):not([type=radio])]:bg-paper [&_input:not([type=checkbox]):not([type=radio])]:text-ink [&_input:not([type=checkbox]):not([type=radio])]:text-xs [&_input:not([type=checkbox]):not([type=radio])]:transition-[border-color,box-shadow,background] [&_input:not([type=checkbox]):not([type=radio])]:duration-150 [&_input:not([type=checkbox]):not([type=radio]):focus]:border-green [&_input:not([type=checkbox]):not([type=radio]):focus]:bg-[#ffffff] [&_input:not([type=checkbox]):not([type=radio]):focus]:shadow-[0_0_0_3px_rgba(45,91,66,0.1)] [&_select]:h-[43px] [&_select]:px-[11px] [&_select]:border [&_select]:border-line-strong [&_select]:rounded-[9px] [&_select]:outline-none [&_select]:bg-paper [&_select]:text-ink [&_select]:text-xs [&_select]:cursor-pointer [&_select]:transition-[border-color,box-shadow,background] [&_select]:duration-150 [&_select:focus]:border-green [&_select:focus]:bg-[#ffffff] [&_select:focus]:shadow-[0_0_0_3px_rgba(45,91,66,0.1)]";
 
 export const dialogGrid =
   "grid grid-cols-2 gap-x-2.5 gap-y-0 max-[780px]:grid-cols-1";
@@ -91,7 +91,7 @@ export const hotelFilters =
   "flex gap-[7px] mb-2 max-[560px]:flex-col";
 
 export const hotelSearch =
-  "flex flex-1 items-center gap-[7px] h-[38px] px-2.5 border border-line-strong rounded-[9px] bg-paper transition-[border-color,box-shadow,background] duration-150 focus-within:border-green focus-within:bg-[#fffefb] focus-within:shadow-[0_0_0_3px_rgba(45,91,66,0.1)] [&_svg]:flex-none [&_svg]:text-faint [&_input]:w-full [&_input]:border-0 [&_input]:outline-none [&_input]:bg-transparent [&_input]:text-[11.5px] [&_input::placeholder]:text-faint";
+  "flex flex-1 items-center gap-[7px] h-[38px] px-2.5 border border-line-strong rounded-[9px] bg-paper transition-[border-color,box-shadow,background] duration-150 focus-within:border-green focus-within:bg-[#ffffff] focus-within:shadow-[0_0_0_3px_rgba(45,91,66,0.1)] [&_svg]:flex-none [&_svg]:text-faint [&_input]:w-full [&_input]:border-0 [&_input]:outline-none [&_input]:bg-transparent [&_input]:text-[11.5px] [&_input::placeholder]:text-faint";
 
 export const hotelFilterSelect =
   "w-[150px] px-2 border border-line-strong rounded-[9px] outline-none bg-paper text-ink text-[10px] cursor-pointer max-[560px]:w-full max-[560px]:h-[38px]";
@@ -158,7 +158,7 @@ const vehicleBase =
 
 export const vehicle = `${vehicleBase} border-line bg-paper`;
 
-export const vehicleEditing = `${vehicleBase} border-[#b7c7bb] bg-[#fffefb]`;
+export const vehicleEditing = `${vehicleBase} border-[#b7c7bb] bg-[#ffffff]`;
 
 export const vehicleSwatch = "flex-none w-[7px] h-[28px] rounded-[4px]";
 
@@ -454,7 +454,7 @@ export const mapStage =
   "relative flex-1 min-h-0 overflow-hidden bg-map-bg isolate [grid-area:map]";
 
 export const mapOverlay =
-  "absolute top-4 left-4 z-[5] flex max-w-[250px] flex-col gap-px px-[13px] py-2.5 border border-line-strong rounded-[10px] bg-[rgba(251,248,241,0.94)] shadow-[0_6px_20px_rgba(24,36,30,0.1)] backdrop-blur-[9px]";
+  "absolute top-4 left-4 z-[5] flex max-w-[250px] flex-col gap-px px-[13px] py-2.5 border border-line-strong rounded-[10px] bg-[rgba(255,255,255,0.94)] shadow-[0_6px_20px_rgba(24,36,30,0.1)] backdrop-blur-[9px]";
 
 export const mapOverlayKicker =
   "text-faint text-[7.5px] font-bold tracking-[0.14em] uppercase";

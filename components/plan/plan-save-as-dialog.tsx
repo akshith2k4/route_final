@@ -58,7 +58,7 @@ export function PlanSaveAsDialog({
       }}
     >
       <form
-        className="relative w-full max-w-[420px] rounded-2xl bg-[#fffdf7] border border-white/40 shadow-2xl p-6"
+        className="relative w-full max-w-[420px] rounded-2xl bg-[#ffffff] border border-white/40 shadow-2xl p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="plan-save-as-title"

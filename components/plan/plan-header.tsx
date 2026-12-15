@@ -50,7 +50,7 @@ export function PlanHeader({
   onResetPlan,
 }: PlanHeaderProps) {
   return (
-    <header className="relative z-40 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 h-16 px-5 border-b border-line bg-[#f7f3eb]/95 backdrop-blur-md shrink-0 max-[780px]:sticky max-[780px]:top-0 max-[780px]:grid-cols-[1fr_auto] max-[780px]:gap-3 max-[780px]:h-[58px] max-[780px]:px-[13px]">
+    <header className="relative z-40 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 h-16 px-5 border-b border-line bg-[#ffffff]/95 backdrop-blur-md shrink-0 max-[780px]:sticky max-[780px]:top-0 max-[780px]:grid-cols-[1fr_auto] max-[780px]:gap-3 max-[780px]:h-[58px] max-[780px]:px-[13px]">
       {/* Brand logo */}
       <div className="flex min-w-0 items-center gap-3 justify-self-start">
       <Link

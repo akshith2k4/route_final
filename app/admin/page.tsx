@@ -16,7 +16,7 @@ export default async function AdminCitiesPage() {
 
   return (
     <div className="flex min-h-[100svh] flex-col bg-bone">
-      <header className="sticky top-0 z-40 flex h-[62px] shrink-0 items-center justify-between gap-4 border-b border-line bg-[#f7f3eb]/95 px-5 backdrop-blur-md">
+      <header className="sticky top-0 z-40 flex h-[62px] shrink-0 items-center justify-between gap-4 border-b border-line bg-[#ffffff]/95 px-5 backdrop-blur-md">
         <Link href="/admin" className="flex min-w-0 items-center gap-2.5">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink text-cream">
             <MapPin size={15} />

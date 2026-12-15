@@ -99,7 +99,7 @@ export function PlanMapStage({
       />
 
       {/* Zoom Controls */}
-      <div className="absolute top-4 right-4 z-[6] flex items-center gap-px p-1 border border-line-strong rounded-xl bg-[#fbf8f1]/95 shadow-lg backdrop-blur-md max-[760px]:top-3 max-[760px]:right-3">
+      <div className="absolute top-4 right-4 z-[6] flex items-center gap-px p-1 border border-line-strong rounded-xl bg-[#ffffff]/95 shadow-lg backdrop-blur-md max-[760px]:top-3 max-[760px]:right-3">
         <button
           type="button"
           className="grid w-8 h-8 place-items-center rounded-lg text-ink-soft bg-bone hover:bg-bone-deep transition-colors font-bold text-base"
