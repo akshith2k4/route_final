@@ -536,7 +536,7 @@ export const inspectorClose =
   "absolute top-[11px] right-[11px] z-[2] grid w-[26px] h-[26px] place-items-center border border-line rounded-md bg-paper text-muted transition-colors hover:bg-bone hover:text-ink";
 
 export const drawerScrim =
-  "fixed top-[76px] right-0 bottom-0 left-0 z-[15] block bg-[rgba(24,36,30,0.18)] transition-opacity duration-200 backdrop-blur-[1px] max-[780px]:top-[60px]";
+  "fixed top-[76px] right-0 bottom-0 left-0 z-[15] hidden max-[780px]:block bg-[rgba(24,36,30,0.18)] transition-opacity duration-200 backdrop-blur-[1px] max-[780px]:top-[60px]";
 
 export const drawerScrimClosed =
   "opacity-0 pointer-events-none";

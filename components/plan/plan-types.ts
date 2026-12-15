@@ -49,7 +49,10 @@ export function routeSignature(route: PlanRoute): string {
   return [
     route.depot_id ?? "",
     route.laundry_id ?? "",
-    ...route.stops.map((stop) => stop.hotel_id),
+    ...route.stops.map(
+      (stop) =>
+        `${stop.hotel_id}@${stop.lat.toFixed(5)},${stop.lon.toFixed(5)}`,
+    ),
   ].join("|");
 }
 

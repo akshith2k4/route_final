@@ -120,6 +120,55 @@ function masterHotelToInput(
   };
 }
 
+function pointToSegmentKm(
+  lat: number,
+  lon: number,
+  a: [number, number],
+  b: [number, number],
+): number {
+  const toXY = (la: number, lo: number): [number, number] => [
+    (lo - lon) * 111.32 * Math.cos((lat * Math.PI) / 180),
+    (la - lat) * 110.57,
+  ];
+  const [ax, ay] = toXY(a[0], a[1]);
+  const [bx, by] = toXY(b[0], b[1]);
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lengthSq = dx * dx + dy * dy;
+  let t = lengthSq > 0 ? -(ax * dx + ay * dy) / lengthSq : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(ax + dx * t, ay + dy * t);
+}
+
+/** A stored geometry is reusable only when it still passes near every stop
+ * (and depot/laundry) of the current route; otherwise it's stale. */
+function routeGeometryMatchesPlan(
+  plan: Plan,
+  route: PlanRoute,
+  geometry: [number, number][] | undefined,
+): boolean {
+  if (!geometry || geometry.length < 2) return false;
+  const depot = routeDepot(plan, route);
+  const laundry = resolveLaundry(plan, route);
+  const waypoints = [
+    { lat: depot.lat, lon: depot.lon },
+    ...route.stops.map((stop) => ({ lat: stop.lat, lon: stop.lon })),
+    ...(laundry ? [{ lat: laundry.lat, lon: laundry.lon }] : []),
+  ];
+  for (const point of waypoints) {
+    let closest = Number.POSITIVE_INFINITY;
+    for (let i = 1; i < geometry.length; i += 1) {
+      closest = Math.min(
+        closest,
+        pointToSegmentKm(point.lat, point.lon, geometry[i - 1], geometry[i]),
+      );
+      if (closest <= 0.45) break;
+    }
+    if (closest > 0.45) return false;
+  }
+  return true;
+}
+
 type PlanCanvasProps = {
   cityId: string;
   cityName: string;
@@ -175,8 +224,26 @@ export default function PlanCanvas({
   >(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
-  const [geometries, setGeometries] =
-    useState<Record<string, [number, number][]>>(initialGeometries);
+  const [geometries, setGeometries] = useState<
+    Record<string, [number, number][]>
+  >(() => {
+    const initialView = filterPlanForView(initialPlan, "all");
+    const valid: Record<string, [number, number][]> = {};
+    for (const route of initialView.routes) {
+      const stored = initialGeometries[route.route_id];
+      if (
+        route.stops.length > 0 &&
+        routeGeometryMatchesPlan(initialView, route, stored)
+      ) {
+        valid[route.route_id] = stored;
+      }
+    }
+    return valid;
+  });
+  const geometriesRef = useRef(geometries);
+  useEffect(() => {
+    geometriesRef.current = geometries;
+  }, [geometries]);
   const [updatingRoutes, setUpdatingRoutes] = useState<Set<string>>(
     () => new Set(),
   );
@@ -199,6 +266,7 @@ export default function PlanCanvas({
   const mapRef = useRef<PlanCanvasMapHandle | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const previousViewPlanRef = useRef(viewPlan);
+  const initialGeometryCheckedRef = useRef(false);
   const versionRef = useRef(initialVersion);
   const lastSavedPlanRef = useRef(initialPlan);
   const firstPlanEffectRef = useRef(true);
@@ -834,12 +902,22 @@ export default function PlanCanvas({
         return;
       }
 
+      const storedGeometry = coordinates.map(
+        ([lon, lat]) => [lat, lon] as [number, number],
+      );
       setGeometries((current) => ({
         ...current,
-        [route.route_id]: coordinates.map(
-          ([lon, lat]) => [lat, lon] as [number, number],
-        ),
+        [route.route_id]: storedGeometry,
       }));
+      // Persist the fresh road geometry so future loads don't redraw stale paths.
+      void fetch(`/api/${cityId}/plan-geometries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          routeId: route.route_id,
+          coordinates: storedGeometry,
+        }),
+      }).catch(() => undefined);
     } catch {
       // The map falls back to a dashed schematic line.
     } finally {
@@ -849,14 +927,27 @@ export default function PlanCanvas({
         return next;
       });
     }
-  }, []);
+  }, [cityId]);
 
   useEffect(() => {
     const previous = previousViewPlanRef.current;
     if (previous === viewPlan) return;
     previousViewPlanRef.current = viewPlan;
 
-    const changed = changedRouteIds(previous, viewPlan);
+    const changedSet = new Set(changedRouteIds(previous, viewPlan));
+    for (const route of viewPlan.routes) {
+      if (
+        route.stops.length > 0 &&
+        !routeGeometryMatchesPlan(
+          viewPlan,
+          route,
+          geometriesRef.current[route.route_id],
+        )
+      ) {
+        changedSet.add(route.route_id);
+      }
+    }
+    const changed = [...changedSet];
     if (changed.length === 0) return;
 
     setGeometries((current) => {
@@ -872,6 +963,38 @@ export default function PlanCanvas({
       if (route) void fetchRouteGeometry(route);
     }
   }, [viewPlan, fetchRouteGeometry]);
+
+  useEffect(() => {
+    if (initialGeometryCheckedRef.current) return;
+    initialGeometryCheckedRef.current = true;
+    const currentPlan = viewPlanRef.current;
+    const staleIds = currentPlan.routes
+      .filter(
+        (route) =>
+          route.stops.length > 0 &&
+          !routeGeometryMatchesPlan(
+            currentPlan,
+            route,
+            geometriesRef.current[route.route_id],
+          ),
+      )
+      .map((route) => route.route_id);
+    if (staleIds.length === 0) return;
+
+    setGeometries((current) => {
+      const next = { ...current };
+      for (const routeId of staleIds) delete next[routeId];
+      return next;
+    });
+    for (const routeId of staleIds) {
+      const route = currentPlan.routes.find(
+        (candidate) => candidate.route_id === routeId,
+      );
+      if (route) void fetchRouteGeometry(route);
+    }
+    // Run once on load; later edits are handled by the effect above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const commit = useCallback(
     (next: Plan, message: string) => {

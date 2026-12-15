@@ -435,14 +435,16 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
         const dimmed = selected !== null && !isSelected;
         const polyline = L.polyline(latLngs, {
           color: route.color,
-          weight: isSelected ? 5.5 : dimmed ? 2.1 : 3.4,
-          opacity: isSelected ? 1 : dimmed ? 0.18 : 0.82,
+          weight: isSelected ? 5.5 : dimmed ? 2.2 : 3.4,
+          opacity: isSelected ? 1 : dimmed ? 0.22 : 0.82,
           lineJoin: "round",
           lineCap: "round",
           dashArray: fallback ? "5 7" : undefined,
           className: isSelected
             ? "dispatch-route-polyline is-selected"
-            : "dispatch-route-polyline",
+            : dimmed
+              ? "dispatch-route-polyline is-dimmed"
+              : "dispatch-route-polyline",
         });
 
         polyline.bindTooltip(
@@ -602,7 +604,7 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
             map.flyToBounds(bounds, {
               paddingTopLeft: [58, 58],
               paddingBottomRight: [58, 58],
-              maxZoom: selected !== null ? 14 : 12,
+              maxZoom: selected !== null ? 13 : 12,
               duration: 0.75,
             });
           }, 0);
@@ -644,13 +646,18 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
             map.flyToBounds(bounds, {
               paddingTopLeft: [58, 58],
               paddingBottomRight: [58, 58],
-              maxZoom: 14,
+              maxZoom: 13,
               duration: 0.75,
             });
           }
         },
         focusStop(lat: number, lon: number) {
-          mapRef.current?.flyTo([lat, lon], 15, { duration: 0.7 });
+          const map = mapRef.current;
+          if (!map) return;
+          // Moderate neighborhood-level zoom; never jump deeper than 13 from
+          // an overview, and don't zoom out if the user is already closer.
+          const targetZoom = Math.max(map.getZoom(), 13);
+          map.flyTo([lat, lon], targetZoom, { duration: 0.6 });
         },
         fitPlan() {
           const map = mapRef.current;
