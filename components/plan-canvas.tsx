@@ -1605,7 +1605,6 @@ export default function PlanCanvas({
   return (
     <div className="flex flex-col w-full h-[100svh] min-h-0 overflow-hidden bg-bone">
       <PlanHeader
-        planName={plan.name}
         cities={cities}
         currentCityId={cityId}
         mode={mode}

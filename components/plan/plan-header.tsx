@@ -18,7 +18,6 @@ import BrandLogo from "../brand-logo";
 import type { PlanMode, SaveState } from "./plan-types";
 
 type PlanHeaderProps = {
-  planName: string;
   cities: { id: string; name: string }[];
   currentCityId: string;
   mode: PlanMode;
@@ -35,7 +34,6 @@ type PlanHeaderProps = {
 };
 
 export function PlanHeader({
-  planName,
   cities,
   currentCityId,
   mode,
@@ -79,10 +77,6 @@ export function PlanHeader({
 
       {/* Plan Title & Mode Switcher */}
       <div className="flex flex-col items-center justify-self-center gap-0.5 min-w-0 text-center max-[780px]:hidden">
-        <span className="inline-flex items-center gap-2 text-muted text-[9px] font-bold tracking-[0.145em] uppercase">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#3c7a55] shadow-[0_0_0_3px_rgba(60,122,85,0.1)]" />
-          Draft plan · {planName}
-        </span>
         <div className="flex items-center gap-2.5">
           <h1 className="font-serif text-[23px] font-normal leading-none tracking-tight text-ink">
             {mode === "plan" ? "Edit the day" : "Assign warehouses"}
