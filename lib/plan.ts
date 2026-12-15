@@ -1897,6 +1897,23 @@ export function assignVehicleToRoute(
   };
 }
 
+/** Assigns a master-list vehicle, syncing it into the plan inventory first. */
+export function assignVehicleToRouteFromMaster(
+  plan: Plan,
+  routeId: string,
+  vehicle: PlanVehicle | null,
+): Plan {
+  if (!vehicle) return assignVehicleToRoute(plan, routeId, null);
+  const synced: Plan = {
+    ...plan,
+    vehicles: [
+      ...getPlanVehicles(plan).filter((candidate) => candidate.id !== vehicle.id),
+      vehicle,
+    ],
+  };
+  return assignVehicleToRoute(synced, routeId, vehicle.id);
+}
+
 /** Removes an unassigned vehicle from the inventory. */
 export function deleteVehicle(plan: Plan, vehicleId: string): Plan {
   const vehicle = getPlanVehicles(plan).find(

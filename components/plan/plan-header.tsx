@@ -9,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
   Route,
+  Truck,
   Undo2,
   Warehouse,
 } from "lucide-react";
@@ -209,6 +210,13 @@ export function PlanHeader({
         >
           <Warehouse size={13} />
           Facilities
+        </Link>
+        <Link
+          href={`/${currentCityId}/vehicles`}
+          className="inline-flex items-center gap-1.5 h-[33px] px-2.5 rounded-lg border border-line-strong text-[10px] font-semibold text-ink-soft transition-colors hover:bg-bone max-[560px]:hidden"
+        >
+          <Truck size={13} />
+          Vehicles
         </Link>
         <Link
           href={`/${currentCityId}/hotels`}

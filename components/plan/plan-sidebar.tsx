@@ -7,7 +7,6 @@ import {
   GripVertical,
   Plus,
   Route,
-  Truck,
   Warehouse,
 } from "lucide-react";
 import type {
@@ -99,7 +98,6 @@ type PlanSidebarProps = {
   onChangeMode: (mode: PlanMode) => void;
   onChangeView: (view: PlanView) => void;
   onOpenCreateRoute: () => void;
-  onOpenVehicles: () => void;
   onOpenNewFacility: (role: "warehouse" | "laundry") => void;
   onSelectRoute: (routeId: string) => void;
   onSelectStop: (routeId: string, stopId: string) => void;
@@ -158,7 +156,6 @@ export function PlanSidebar({
   onChangeMode,
   onChangeView,
   onOpenCreateRoute,
-  onOpenVehicles,
   onOpenNewFacility,
   onSelectRoute,
   onSelectStop,
@@ -213,42 +210,36 @@ export function PlanSidebar({
 
       {/* Sidebar Head */}
       <div className={sidebarHead}>
-        <h2 className={sidebarTitle}>
-          {mode === "plan" ? "Route board" : "Warehouse board"}
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className={sidebarTitle}>
+            {mode === "plan" ? "Route board" : "Warehouse board"}
+          </h2>
+          {mode === "plan" && (
+            <button
+              type="button"
+              className={newRoute}
+              onClick={onOpenCreateRoute}
+            >
+              <Plus size={12} />
+              New route
+            </button>
+          )}
+        </div>
         <div className={sidebarHeadTools}>
           {mode === "plan" ? (
-            <>
-              <button
-                type="button"
-                className={newRoute}
-                onClick={onOpenCreateRoute}
-              >
-                <Plus size={12} />
-                New route
-              </button>
-              <button
-                type="button"
-                className={newRouteGhost}
-                onClick={onOpenVehicles}
-              >
-                <Truck size={12} />
-                Vehicles
-              </button>
-              <span className={sidebarHint}>
-                {isAllView ? (
-                  <>
-                    <GripVertical size={13} />
-                    Drag to reorder
-                  </>
-                ) : (
-                  <>
-                    <CalendarDays size={13} />
-                    Move hotels by day
-                  </>
-                )}
-              </span>
-            </>
+            <span className={sidebarHint}>
+              {isAllView ? (
+                <>
+                  <GripVertical size={13} />
+                  Drag to reorder
+                </>
+              ) : (
+                <>
+                  <CalendarDays size={13} />
+                  Move hotels by day
+                </>
+              )}
+            </span>
           ) : (
             <span className={sidebarHint}>
               <Warehouse size={13} />

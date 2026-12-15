@@ -147,7 +147,6 @@ type PlanInspectorProps = {
   onOptimizeRoute: (routeId: string) => void;
   onDeleteRoute: (routeId: string) => void;
   onOpenAddHotels: () => void;
-  onOpenVehicles: () => void;
   onOpenNewFacility: (role: "warehouse" | "laundry") => void;
 };
 
@@ -187,7 +186,6 @@ export function PlanInspector({
   onOptimizeRoute,
   onDeleteRoute,
   onOpenAddHotels,
-  onOpenVehicles,
   onOpenNewFacility,
 }: PlanInspectorProps) {
   return (
@@ -541,14 +539,13 @@ export function PlanInspector({
                   >
                     Release
                   </button>
-                  <button
-                    type="button"
+                  <Link
+                    href={`/${cityId}/vehicles`}
                     className={inspectorRowButton}
-                    onClick={onOpenVehicles}
                   >
                     <Truck size={14} />
                     Manage
-                  </button>
+                  </Link>
                 </div>
               </div>
             )}
