@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import PlanCanvas from "../../../components/plan-canvas";
 import { getCity } from "../../../lib/cities";
 import { getCityContext } from "../../../lib/city-context";
+import { getHotelAdminItems } from "../../../lib/hotels";
 import { getInitialPlan } from "../../../lib/plan-store";
 
 export const dynamic = "force-dynamic";
@@ -33,18 +34,25 @@ export default async function PlanPage({
 }: PlanPageProps) {
   const { city: slug } = await params;
   const { plan: requestedPlan } = await searchParams;
+  const preferredPlanId =
+    typeof requestedPlan === "string" ? requestedPlan : undefined;
 
-  const context = await getCityContext(slug);
+  // Load the city context and the stored plan concurrently. The baseline
+  // plan is only needed to seed the very first stored plan for a city, so
+  // fall back to seeding from it when no stored plan exists yet.
+  const [context, storedInitial, masterHotels] = await Promise.all([
+    getCityContext(slug),
+    getInitialPlan(slug, null, preferredPlanId).catch(() => null),
+    getHotelAdminItems(slug),
+  ]);
   if (!context) notFound();
 
   const { city, regions, hexMap, travelMatrix, planGeometries, baselinePlan } =
     context;
 
-  const initial = await getInitialPlan(
-    city.id,
-    baselinePlan,
-    typeof requestedPlan === "string" ? requestedPlan : undefined,
-  );
+  const initial =
+    storedInitial ??
+    (await getInitialPlan(city.id, baselinePlan, preferredPlanId));
 
   return (
     <PlanCanvas
@@ -74,6 +82,7 @@ export default async function PlanPage({
       regions={regions}
       hexMap={hexMap}
       initialGeometries={planGeometries}
+      masterHotels={masterHotels}
     />
   );
 }

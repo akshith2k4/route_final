@@ -7,25 +7,26 @@ import {
   useRef,
   useState,
 } from "react";
-import PlanAddHotelsDialog from "./plan-add-hotels-dialog";
+import PlanAddHotelsDialog, {
+  type AddHotelSelection,
+} from "./plan-add-hotels-dialog";
 import PlanCreateRouteDialog from "./plan-create-route-dialog";
 import PlanNewFacilityDialog from "./plan-new-facility-dialog";
-import PlanNewHotelDialog from "./plan-new-hotel-dialog";
-import PlanVehiclesDialog from "./plan-vehicles-dialog";
 import { type PlanCanvasMapHandle } from "./plan-canvas-map";
 import { PlanHeader } from "./plan/plan-header";
 import { PlanSidebar } from "./plan/plan-sidebar";
 import { PlanMapStage } from "./plan/plan-map-stage";
 import { PlanInspector } from "./plan/plan-inspector";
-import { PlanStatusBar } from "./plan/plan-statusbar";
 import { PlanSaveAsDialog } from "./plan/plan-save-as-dialog";
 import { PlanToast } from "./plan/plan-toast";
 import { workspace } from "./ui/plan-styles";
 import {
   changedRouteIds,
   formatBags,
+  formatDays,
   formatKm,
   formatRooms,
+  routeCapacityWarning,
   routeSignature,
   shortRouteName,
   type DragState,
@@ -33,21 +34,25 @@ import {
   type PlanMode,
   type SaveState,
   type Toast,
+  type UnassignedHotel,
 } from "./plan/plan-types";
 import type { HexMap, RegionMeta } from "../lib/coverage";
 import type { FacilityAdminItem, FacilityInput } from "../lib/facilities";
+import type { HotelAdminItem } from "../lib/hotels";
 import type { PlanSummary } from "../lib/plan-store";
 import {
   addNewHotelToRoute,
   addStopsToRoute,
-  addVehicle,
+  assignUnassignedStop,
   assignVehicleToRoute,
+  assignVehicleToRouteFromMaster,
+  type PlanVehicle,
   computePlan,
   createRoute,
   deleteRoute,
-  deleteVehicle,
   depotLabel,
   filterPlanForView,
+  findRoute,
   findStop,
   getPlanDepots,
   getPlanLaundries,
@@ -55,8 +60,6 @@ import {
   moveStop,
   normalizeStopDays,
   optimizeRouteOrder,
-  overCapacityDays,
-  projectRouteDayBags,
   reassignRouteDepot,
   reorderStops,
   resolveLaundry,
@@ -67,9 +70,9 @@ import {
   setRouteLaundry,
   setStopDays,
   sortVehicles,
+  unassignStop,
   stopIsDaily,
   stopRunsOnDay,
-  updateVehicle,
   type Plan,
   type PlanDay,
   type PlanDepot,
@@ -83,6 +86,40 @@ import {
 } from "../lib/plan";
 
 const OSRM_BASE_URL = "https://router.project-osrm.org";
+
+function masterHotelToInput(
+  hotel: HotelAdminItem,
+  regions: RegionMeta[],
+): NewHotelInput {
+  const days: PlanDay[] =
+    hotel.dayPlan === "daily"
+      ? ["day1", "day2"]
+      : hotel.dayPlan === "day1"
+        ? ["day1"]
+        : ["day2"];
+  const effectiveBags =
+    days.length === 2 ? hotel.loadBags : hotel.alternateLoadBags;
+  const region =
+    regions.find(
+      (candidate) =>
+        candidate.short_name === hotel.regionName ||
+        candidate.name === hotel.regionName,
+    )?.id ?? 0;
+  return {
+    id: hotel.id,
+    name: hotel.name,
+    address: hotel.address,
+    lat: hotel.latitude,
+    lon: hotel.longitude,
+    region,
+    service_mins: hotel.stopMins,
+    load_bags: effectiveBags,
+    daily_load_bags: hotel.loadBags,
+    alternate_load_bags: hotel.alternateLoadBags,
+    rooms: hotel.rooms,
+    days,
+  };
+}
 
 type PlanCanvasProps = {
   cityId: string;
@@ -101,6 +138,7 @@ type PlanCanvasProps = {
   regions: RegionMeta[];
   hexMap: HexMap;
   initialGeometries: Record<string, [number, number][]>;
+  masterHotels: HotelAdminItem[];
 };
 
 export default function PlanCanvas({
@@ -120,6 +158,7 @@ export default function PlanCanvas({
   regions,
   hexMap,
   initialGeometries,
+  masterHotels,
 }: PlanCanvasProps) {
   const [plan, setPlan] = useState<Plan>(initialPlan);
   const [currentPlanId, setCurrentPlanId] = useState(initialPlanId);
@@ -132,6 +171,9 @@ export default function PlanCanvas({
     initialPlan.routes[0]?.route_id ?? null,
   );
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
+  const [selectedUnassignedId, setSelectedUnassignedId] = useState<
+    string | null
+  >(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
   const [geometries, setGeometries] =
@@ -147,10 +189,8 @@ export default function PlanCanvas({
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [createRouteOpen, setCreateRouteOpen] = useState(false);
   const [addHotelsOpen, setAddHotelsOpen] = useState(false);
-  const [newHotelOpen, setNewHotelOpen] = useState(false);
   const [newFacilityOpen, setNewFacilityOpen] = useState(false);
   const [facilityRole, setFacilityRole] = useState<"warehouse" | "laundry">("warehouse");
-  const [vehiclesOpen, setVehiclesOpen] = useState(false);
 
   const viewPlan = useMemo(
     () => filterPlanForView(plan, view),
@@ -195,10 +235,54 @@ export default function PlanCanvas({
   );
   const depots = useMemo(() => getPlanDepots(plan), [plan]);
   const laundries = useMemo(() => getPlanLaundries(plan), [plan]);
-  const vehicles = useMemo(
-    () => sortVehicles(getPlanVehicles(plan)),
-    [plan],
-  );
+  const [masterVehicles, setMasterVehicles] = useState<PlanVehicle[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/${cityId}/vehicles`);
+        const data = (await response.json().catch(() => null)) as
+          | {
+              vehicles?: {
+                id: string;
+                name: string;
+                realCapacity: number;
+                safeCapacity: number;
+                color: string;
+                isActive: boolean;
+              }[];
+            }
+          | null;
+        if (cancelled || !data?.vehicles) return;
+        setMasterVehicles(
+          data.vehicles
+            .filter((vehicle) => vehicle.isActive)
+            .map((vehicle) => ({
+              id: vehicle.id,
+              name: vehicle.name,
+              nominal_cap: vehicle.realCapacity,
+              max_load: vehicle.safeCapacity,
+              color: vehicle.color,
+            })),
+        );
+      } catch {
+        // Plan vehicles remain available if the master list cannot load.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [cityId]);
+
+  // Master vehicles are the source of truth; plan-only vehicles still show.
+  const vehicles = useMemo(() => {
+    const byId = new Map(
+      getPlanVehicles(plan).map((vehicle) => [vehicle.id, vehicle] as const),
+    );
+    for (const vehicle of masterVehicles) byId.set(vehicle.id, vehicle);
+    return sortVehicles([...byId.values()]);
+  }, [masterVehicles, plan]);
   const usedVehicleIds = useMemo(
     () =>
       vehicles
@@ -227,29 +311,75 @@ export default function PlanCanvas({
       ),
     [day2Computation.routes],
   );
-  const depotTotals = useMemo(
-    () =>
-      depots.map((depot) => {
-        const routes = viewPlan.routes.filter(
-          (route) => routeDepotId(plan, route) === depot.id,
-        );
-        return {
-          depot,
-          routeCount: routes.length,
-          bags: routes.reduce(
-            (sum, route) =>
-              sum + (computedById.get(route.route_id)?.total_bags ?? 0),
-            0,
-          ),
-          rooms: routes.reduce(
-            (sum, route) =>
-              sum + (computedById.get(route.route_id)?.total_rooms ?? 0),
-            0,
-          ),
-        };
-      }),
-    [computedById, depots, plan, viewPlan],
-  );
+  const unassignedHotels = useMemo<UnassignedHotel[]>(() => {
+    const assignedIds = new Set(
+      plan.routes.flatMap((route) => route.stops.map((stop) => stop.hotel_id)),
+    );
+    const regionNameById = new Map(
+      regions.map((region) => [region.id, region.short_name]),
+    );
+    const masterById = new Map(masterHotels.map((hotel) => [hotel.id, hotel]));
+    const seen = new Set<string>();
+    const entries: UnassignedHotel[] = [];
+
+    const addMaster = (hotel: HotelAdminItem) => {
+      const days: PlanDay[] =
+        hotel.dayPlan === "daily"
+          ? ["day1", "day2"]
+          : hotel.dayPlan === "day1"
+            ? ["day1"]
+            : ["day2"];
+      entries.push({
+        hotelId: hotel.id,
+        name: hotel.name,
+        regionName: hotel.regionName,
+        days,
+        loadBags: days.length === 2 ? hotel.loadBags : hotel.alternateLoadBags,
+        rooms: hotel.rooms,
+        lat: hotel.latitude,
+        lon: hotel.longitude,
+        serviceMins: hotel.stopMins,
+        source: "master",
+      });
+    };
+
+    for (const stop of plan.unassigned_stops ?? []) {
+      if (assignedIds.has(stop.hotel_id) || seen.has(stop.hotel_id)) continue;
+      seen.add(stop.hotel_id);
+      entries.push({
+        hotelId: stop.hotel_id,
+        name: stop.name,
+        regionName: regionNameById.get(stop.region) ?? null,
+        days: normalizeStopDays(stop),
+        loadBags: stop.load_bags,
+        rooms: stop.rooms ?? 0,
+        lat: stop.lat,
+        lon: stop.lon,
+        serviceMins: stop.service_mins,
+        source: "plan",
+      });
+    }
+
+    for (const id of plan.unassigned_hotel_ids ?? []) {
+      if (assignedIds.has(id) || seen.has(id)) continue;
+      const hotel = masterById.get(id);
+      if (!hotel) continue;
+      seen.add(id);
+      addMaster(hotel);
+    }
+
+    for (const hotel of masterHotels) {
+      if (!hotel.isActive || assignedIds.has(hotel.id) || seen.has(hotel.id)) {
+        continue;
+      }
+      seen.add(hotel.id);
+      addMaster(hotel);
+    }
+
+    return entries.sort((a, b) =>
+      a.name.localeCompare(b.name, "en", { sensitivity: "base" }),
+    );
+  }, [plan, masterHotels, regions]);
 
   const selectedRoute =
     viewPlan.routes.find((route) => route.route_id === selectedRouteId) ??
@@ -263,6 +393,10 @@ export default function PlanCanvas({
   const selectedDay2 = selectedRouteId
     ? day2ById.get(selectedRouteId) ?? null
     : null;
+  const selectedUnassignedHotel =
+    unassignedHotels.find(
+      (hotel) => hotel.hotelId === selectedUnassignedId,
+    ) ?? null;
   const selectedLaundry =
     selectedRoute === null ? null : resolveLaundry(plan, selectedRoute);
   const selectedVehicle =
@@ -341,15 +475,6 @@ export default function PlanCanvas({
     day2Computation.issues,
     view,
   ]);
-
-  const errors = viewIssues.filter(
-    (issue) => issue.severity === "error",
-  );
-  const warnings = viewIssues.filter(
-    (issue) => issue.severity === "warning",
-  );
-  const healthTone =
-    errors.length > 0 ? "error" : warnings.length > 0 ? "warn" : "ok";
 
   const issuesByRoute = useMemo(() => {
     const map = new Map<string, PlanIssue[]>();
@@ -441,6 +566,7 @@ export default function PlanCanvas({
             : (data.plan?.routes[0]?.route_id ?? null),
         );
         setSelectedStopId(null);
+        setSelectedUnassignedId(null);
         if (!silent) notify("Loaded the latest plan from the cloud");
       } catch (error) {
         if (!silent) {
@@ -580,6 +706,7 @@ export default function PlanCanvas({
         setFuture([]);
         setSelectedRouteId(data.plan.routes[0]?.route_id ?? null);
         setSelectedStopId(null);
+        setSelectedUnassignedId(null);
         window.history.replaceState(
           null,
           "",
@@ -799,19 +926,13 @@ export default function PlanCanvas({
         if (event.shiftKey) redo();
         else undo();
       } else if (event.key === "Escape") {
-        if (
-          createRouteOpen ||
-          addHotelsOpen ||
-          newHotelOpen ||
-          vehiclesOpen
-        ) {
+        if (createRouteOpen || addHotelsOpen) {
           setCreateRouteOpen(false);
           setAddHotelsOpen(false);
-          setNewHotelOpen(false);
-          setVehiclesOpen(false);
           return;
         }
         setSelectedStopId(null);
+        setSelectedUnassignedId(null);
         setDropTarget(null);
         setDragState(null);
         setInspectorOpen(false);
@@ -823,16 +944,12 @@ export default function PlanCanvas({
   }, [
     addHotelsOpen,
     createRouteOpen,
-    newHotelOpen,
-    vehiclesOpen,
     undo,
     redo,
   ]);
 
   const revealInspector = useCallback(() => {
-    if (window.matchMedia("(max-width: 980px)").matches) {
-      setInspectorOpen(true);
-    }
+    setInspectorOpen(true);
   }, []);
 
   const changeMode = useCallback(
@@ -842,11 +959,10 @@ export default function PlanCanvas({
       if (nextMode === "warehouse") setView("all");
       setCreateRouteOpen(false);
       setAddHotelsOpen(false);
-      setNewHotelOpen(false);
-      setVehiclesOpen(false);
       setDragState(null);
       setDropTarget(null);
       setSelectedStopId(null);
+      setSelectedUnassignedId(null);
     },
     [mode],
   );
@@ -856,6 +972,7 @@ export default function PlanCanvas({
       if (nextView === view) return;
       setView(nextView);
       setSelectedStopId(null);
+      setSelectedUnassignedId(null);
       setDragState(null);
       setDropTarget(null);
     },
@@ -887,7 +1004,17 @@ export default function PlanCanvas({
           : normalized[0] === "day1"
             ? "Day 1"
             : "Day 2";
-      commit(next, `${found.stop.name} → ${label}`);
+      const updatedRoute = findStop(next, hotelId)?.route;
+      const warning =
+        updatedRoute && resolveVehicle(next, updatedRoute) !== null
+          ? routeCapacityWarning(updatedRoute, true)
+          : null;
+      commit(
+        next,
+        `${found.stop.name} → ${label}${
+          warning ? ` · over capacity: ${warning}` : ""
+        }`,
+      );
       const stillVisible = filterPlanForView(next, view).routes.some((route) =>
         route.stops.some((stop) => stop.hotel_id === hotelId),
       );
@@ -900,9 +1027,13 @@ export default function PlanCanvas({
     (routeId: string) => {
       setSelectedRouteId(routeId);
       setSelectedStopId(null);
-      revealInspector();
+      setSelectedUnassignedId(null);
+      // Board clicks only expand/select in place; the summary drawer opens
+      // on explicit request (map click or "Route summary" button), except
+      // in warehouse mode where the inspector is the working surface.
+      if (mode === "warehouse") revealInspector();
     },
-    [revealInspector],
+    [mode, revealInspector],
   );
 
   const selectStop = useCallback(
@@ -913,13 +1044,43 @@ export default function PlanCanvas({
       }
       setSelectedRouteId(routeId);
       setSelectedStopId(hotelId);
+      setSelectedUnassignedId(null);
       const stop = planRef.current.routes
         .find((route) => route.route_id === routeId)
         ?.stops.find((candidate) => candidate.hotel_id === hotelId);
       if (stop) mapRef.current?.focusStop(stop.lat, stop.lon);
+    },
+    [mode, selectRoute],
+  );
+
+  const openRouteSummary = useCallback(
+    (routeId: string) => {
+      setSelectedRouteId(routeId);
+      setSelectedStopId(null);
+      setSelectedUnassignedId(null);
       revealInspector();
     },
-    [mode, revealInspector, selectRoute],
+    [revealInspector],
+  );
+
+  const selectUnassigned = useCallback(
+    (hotelId: string) => {
+      setSelectedUnassignedId(hotelId);
+      setSelectedStopId(null);
+      revealInspector();
+    },
+    [revealInspector],
+  );
+
+  const selectUnassignedFromTray = useCallback(
+    (hotelId: string) => {
+      const hotel = unassignedHotels.find(
+        (entry) => entry.hotelId === hotelId,
+      );
+      if (hotel) mapRef.current?.focusStop(hotel.lat, hotel.lon);
+      selectUnassigned(hotelId);
+    },
+    [selectUnassigned, unassignedHotels],
   );
 
   const handleReorder = useCallback(
@@ -941,7 +1102,74 @@ export default function PlanCanvas({
       const target = current.routes.find(
         (route) => route.route_id === targetRouteId,
       );
-      if (!source || !target) return;
+      if (!target) return;
+
+      if (!source) {
+        const snapshot = (current.unassigned_stops ?? []).find(
+          (stop) => stop.hotel_id === hotelId,
+        );
+        const master = masterHotels.find((hotel) => hotel.id === hotelId);
+        let next: Plan;
+        try {
+          if (snapshot) {
+            next = assignUnassignedStop(
+              current,
+              hotelId,
+              targetRouteId,
+              matrix,
+              targetIndex,
+            );
+          } else if (master) {
+            const added = addNewHotelToRoute(
+              current,
+              targetRouteId,
+              masterHotelToInput(master, regions),
+              matrix,
+            );
+            next = {
+              ...added.plan,
+              unassigned_hotel_ids: (
+                added.plan.unassigned_hotel_ids ?? []
+              ).filter((id) => id !== hotelId),
+              unassigned_stops: (added.plan.unassigned_stops ?? []).filter(
+                (stop) => stop.hotel_id !== hotelId,
+              ),
+            };
+          } else {
+            notify("This hotel is no longer available to add.", "error");
+            return;
+          }
+        } catch (error) {
+          notify(
+            error instanceof Error
+              ? error.message
+              : "That hotel could not be added to this route.",
+            "error",
+          );
+          return;
+        }
+        const name = snapshot?.name ?? master?.name ?? hotelId;
+        const updatedTarget = findRoute(next, targetRouteId);
+        const warning =
+          updatedTarget && resolveVehicle(next, updatedTarget) !== null
+            ? routeCapacityWarning(updatedTarget, true)
+            : null;
+        commit(
+          next,
+          `Added ${name} to ${shortRouteName(target.name)}${
+            warning ? ` · over capacity: ${warning}` : ""
+          }`,
+        );
+        setSelectedRouteId(targetRouteId);
+        setSelectedStopId(hotelId);
+        setSelectedUnassignedId(null);
+        const lat = snapshot?.lat ?? master?.latitude;
+        const lon = snapshot?.lon ?? master?.longitude;
+        if (typeof lat === "number" && typeof lon === "number") {
+          mapRef.current?.focusStop(lat, lon);
+        }
+        return;
+      }
 
       let next: Plan;
       try {
@@ -957,13 +1185,22 @@ export default function PlanCanvas({
       }
       const stop = source.stop;
       const targetName = shortRouteName(target.name);
-      commit(next, `Moved ${stop.name} to ${targetName}`);
+      const updatedTarget = findRoute(next, targetRouteId);
+      const warning =
+        updatedTarget && resolveVehicle(next, updatedTarget) !== null
+          ? routeCapacityWarning(updatedTarget, true)
+          : null;
+      commit(
+        next,
+        `Moved ${stop.name} to ${targetName}${
+          warning ? ` · over capacity: ${warning}` : ""
+        }`,
+      );
       setSelectedRouteId(targetRouteId);
       setSelectedStopId(hotelId);
       mapRef.current?.focusStop(stop.lat, stop.lon);
-      revealInspector();
     },
-    [commit, matrix, notify, revealInspector],
+    [commit, masterHotels, matrix, notify, regions],
   );
 
   const moveWithinRoute = useCallback(
@@ -971,6 +1208,29 @@ export default function PlanCanvas({
       handleReorder(routeId, index, index + direction);
     },
     [handleReorder],
+  );
+
+  const handleUnassignStop = useCallback(
+    (hotelId: string) => {
+      const current = planRef.current;
+      const found = findStop(current, hotelId);
+      if (!found) return;
+      let next: Plan;
+      try {
+        next = unassignStop(current, hotelId);
+      } catch (error) {
+        notify(
+          error instanceof Error
+            ? error.message
+            : "Could not move this hotel out of its route.",
+          "error",
+        );
+        return;
+      }
+      commit(next, `Moved ${found.stop.name} to Not on any route`);
+      if (selectedStopId === hotelId) setSelectedStopId(null);
+    },
+    [commit, notify, selectedStopId],
   );
 
   const handleCreateRoute = useCallback(
@@ -982,7 +1242,22 @@ export default function PlanCanvas({
     ) => {
       let next: Plan;
       try {
-        next = createRoute(planRef.current, {
+        const current = planRef.current;
+        const masterVehicle = vehicleId
+          ? vehicles.find((candidate) => candidate.id === vehicleId)
+          : null;
+        const basePlan = masterVehicle
+          ? {
+              ...current,
+              vehicles: [
+                ...getPlanVehicles(current).filter(
+                  (candidate) => candidate.id !== masterVehicle.id,
+                ),
+                masterVehicle,
+              ],
+            }
+          : current;
+        next = createRoute(basePlan, {
           name,
           capacity,
           depot_id: depotId,
@@ -1016,93 +1291,7 @@ export default function PlanCanvas({
       setSelectedStopId(null);
       setCreateRouteOpen(false);
     },
-    [commit, depots, notify],
-  );
-
-  const handleAddNewHotel = useCallback(
-    async (values: NewHotelInput, routeId: string): Promise<boolean> => {
-      const current = planRef.current;
-      const route = current.routes.find(
-        (candidate) => candidate.route_id === routeId,
-      );
-      const regionName =
-        regions.find((region) => region.id === values.region)?.short_name ??
-        `Region ${values.region}`;
-      const days = values.days ?? ["day1", "day2"];
-      const dayPlan =
-        days.length === 2
-          ? "daily"
-          : days[0] === "day1"
-            ? "day1"
-            : "day2";
-
-      let createdId: string | null = null;
-      try {
-        const response = await fetch(`/api/${cityId}/hotels`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: values.name,
-            address: values.address ?? null,
-            latitude: values.lat,
-            longitude: values.lon,
-            regionName,
-            stopMins: values.service_mins,
-            loadBags: values.daily_load_bags ?? values.load_bags,
-            alternateLoadBags:
-              values.alternate_load_bags ?? values.load_bags,
-            rooms: values.rooms ?? 0,
-            dayPlan,
-          }),
-        });
-        const data = (await response.json().catch(() => null)) as
-          | { hotel?: { id: string }; error?: string }
-          | null;
-
-        if (!response.ok || !data?.hotel) {
-          notify(data?.error ?? "Could not add this hotel to the master.", "error");
-          return false;
-        }
-
-        createdId = data.hotel.id;
-        let result: ReturnType<typeof addNewHotelToRoute>;
-        try {
-          result = addNewHotelToRoute(
-            current,
-            routeId,
-            { ...values, id: createdId },
-            matrix,
-          );
-        } catch (error) {
-          await fetch(`/api/${cityId}/hotels/${createdId}`, { method: "DELETE" }).catch(
-            () => undefined,
-          );
-          throw error;
-        }
-
-        commit(
-          result.plan,
-          `Added ${result.stop.name} to ${
-            route ? shortRouteName(route.name) : "the route"
-          } · ${formatBags(result.stop.load_bags)} · ${formatRooms(
-            result.stop.rooms ?? 0,
-          )}`,
-        );
-        setSelectedRouteId(routeId);
-        setSelectedStopId(result.stop.hotel_id);
-        setNewHotelOpen(false);
-        mapRef.current?.focusStop(result.stop.lat, result.stop.lon);
-        revealInspector();
-        return true;
-      } catch (error) {
-        notify(
-          error instanceof Error ? error.message : "Could not add the hotel.",
-          "error",
-        );
-        return false;
-      }
-    },
-    [commit, matrix, notify, regions, revealInspector],
+    [commit, depots, notify, vehicles],
   );
 
   const handleAddNewFacility = useCallback(
@@ -1219,16 +1408,28 @@ export default function PlanCanvas({
   );
 
   const handleAddStops = useCallback(
-    (hotelIds: string[]) => {
+    (selections: AddHotelSelection[]) => {
       const current = planRef.current;
       const target = current.routes.find(
         (route) => route.route_id === selectedRouteId,
       );
-      if (!target) return;
+      if (!target || selections.length === 0) return;
 
-      let next: Plan;
+      const routeHotelIds = selections.flatMap((selection) =>
+        selection.kind === "route" ? [selection.hotelId] : [],
+      );
+      const masterInputs = selections.flatMap((selection) =>
+        selection.kind === "unassigned" ? [selection.hotel] : [],
+      );
+
+      let next = current;
       try {
-        next = addStopsToRoute(current, target.route_id, hotelIds, matrix);
+        if (routeHotelIds.length > 0) {
+          next = addStopsToRoute(next, target.route_id, routeHotelIds, matrix);
+        }
+        for (const input of masterInputs) {
+          next = addNewHotelToRoute(next, target.route_id, input, matrix).plan;
+        }
       } catch (error) {
         notify(
           error instanceof Error
@@ -1239,15 +1440,38 @@ export default function PlanCanvas({
         return;
       }
 
-      const addedBags = hotelIds.reduce(
-        (sum, hotelId) => sum + (findStop(current, hotelId)?.stop.load_bags ?? 0),
-        0,
-      );
+      const addedIds = new Set([
+        ...routeHotelIds,
+        ...masterInputs
+          .map((input) => input.id)
+          .filter((id): id is string => Boolean(id)),
+      ]);
+      if (addedIds.size > 0) {
+        const remainingIds = (next.unassigned_hotel_ids ?? []).filter(
+          (id) => !addedIds.has(id),
+        );
+        const remainingStops = (next.unassigned_stops ?? []).filter(
+          (stop) => !addedIds.has(stop.hotel_id),
+        );
+        next = {
+          ...next,
+          unassigned_hotel_ids:
+            remainingIds.length > 0 ? remainingIds : undefined,
+          unassigned_stops:
+            remainingStops.length > 0 ? remainingStops : undefined,
+        };
+      }
+
+      const updatedTarget = findRoute(next, target.route_id);
+      const warning =
+        updatedTarget && resolveVehicle(next, updatedTarget) !== null
+          ? routeCapacityWarning(updatedTarget, true)
+          : null;
       commit(
         next,
-        `Added ${hotelIds.length} hotel${
-          hotelIds.length === 1 ? "" : "s"
-        } (${formatBags(addedBags)}) to ${shortRouteName(target.name)}`,
+        `Added ${selections.length} hotel${selections.length === 1 ? "" : "s"} to ${shortRouteName(target.name)}${
+          warning ? ` · over capacity: ${warning}` : ""
+        }`,
       );
       setAddHotelsOpen(false);
       revealInspector();
@@ -1401,9 +1625,10 @@ export default function PlanCanvas({
         (candidate) => candidate.route_id === routeId,
       );
       const vehicle = vehicleId
-        ? getPlanVehicles(current).find(
+        ? (vehicles.find((candidate) => candidate.id === vehicleId) ??
+          getPlanVehicles(current).find(
             (candidate) => candidate.id === vehicleId,
-          )
+          ))
         : null;
       if (!route) return;
       if (vehicleId && !vehicle) return;
@@ -1411,7 +1636,7 @@ export default function PlanCanvas({
 
       let next: Plan;
       try {
-        next = assignVehicleToRoute(current, routeId, vehicleId || null);
+        next = assignVehicleToRouteFromMaster(current, routeId, vehicle ?? null);
       } catch (error) {
         notify(
           error instanceof Error
@@ -1432,168 +1657,7 @@ export default function PlanCanvas({
             } — pick another vehicle`,
       );
     },
-    [commit, notify],
-  );
-
-  const handleAddVehicle = useCallback(
-    async (name: string, capacity: number): Promise<void> => {
-      const current = planRef.current;
-      const palette = [
-        "#1d4ed8",
-        "#0f766e",
-        "#b45309",
-        "#7c3aed",
-        "#be185d",
-        "#0369a1",
-        "#4d7c0f",
-        "#c2410c",
-      ];
-
-      let createdId: string | null = null;
-      try {
-        const response = await fetch(`/api/${cityId}/vehicles`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name,
-            realCapacity: capacity,
-            color:
-              palette[getPlanVehicles(current).length % palette.length],
-            depotId:
-              selectedRoute?.depot_id ??
-              current.depot?.id ??
-              "depot-yeshwanthpur",
-            departureTime: "07:00",
-            returnTime: "17:00",
-          }),
-        });
-        const data = (await response.json().catch(() => null)) as
-          | {
-              vehicle?: {
-                id: string;
-                name: string;
-                realCapacity: number;
-                color: string;
-              };
-              error?: string;
-            }
-          | null;
-
-        if (!response.ok || !data?.vehicle) {
-          notify(
-            data?.error ?? "Could not add this vehicle to the master.",
-            "error",
-          );
-          return;
-        }
-
-        createdId = data.vehicle.id;
-        let next: Plan;
-        try {
-          next = addVehicle(current, {
-            id: data.vehicle.id,
-            name: data.vehicle.name,
-            capacity: data.vehicle.realCapacity,
-            color: data.vehicle.color,
-          });
-        } catch (error) {
-          await fetch(`/api/${cityId}/vehicles/${createdId}`, { method: "DELETE" }).catch(
-            () => undefined,
-          );
-          throw error;
-        }
-
-        const added = next.vehicles?.[next.vehicles.length - 1];
-        commit(next, `Added ${added?.name ?? name} · ${capacity} bags`);
-      } catch (error) {
-        notify(
-          error instanceof Error ? error.message : "Could not add the vehicle.",
-          "error",
-        );
-      }
-    },
-    [commit, notify],
-  );
-
-  const handleUpdateVehicle = useCallback(
-    async (vehicleId: string, name: string, capacity: number) => {
-      const current = planRef.current;
-      const vehicle = getPlanVehicles(current).find(
-        (candidate) => candidate.id === vehicleId,
-      );
-      if (!vehicle) return;
-      if (
-        vehicle.name === name.trim() &&
-        vehicle.nominal_cap === capacity
-      ) {
-        return;
-      }
-
-      const response = await fetch(`/api/${cityId}/vehicles/${vehicleId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, realCapacity: capacity }),
-      });
-      if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as
-          | { error?: string }
-          | null;
-        notify(data?.error ?? "Could not update the vehicle master.", "error");
-        return;
-      }
-
-      const affected = routesUsingVehicle(current, vehicleId);
-      const next = updateVehicle(current, vehicleId, { name, capacity });
-      const updated = getPlanVehicles(next).find(
-        (candidate) => candidate.id === vehicleId,
-      );
-      const overloaded = affected.filter(
-        (route) =>
-          route.stops.reduce((sum, stop) => sum + stop.load_bags, 0) >
-          (updated?.nominal_cap ?? capacity),
-      );
-      commit(
-        next,
-        `Updated ${updated?.name ?? name} · ${capacity} bags${
-          affected.length > 0
-            ? ` · ${affected.length} route${
-                affected.length === 1 ? "" : "s"
-              } updated`
-            : ""
-        }${
-          overloaded.length > 0
-            ? ` · ${overloaded
-                .map((route) => shortRouteName(route.name))
-                .join(", ")} now over capacity`
-            : ""
-        }`,
-      );
-    },
-    [commit, notify],
-  );
-
-  const handleDeleteVehicle = useCallback(
-    async (vehicleId: string): Promise<void> => {
-      const current = planRef.current;
-      const vehicle = getPlanVehicles(current).find(
-        (candidate) => candidate.id === vehicleId,
-      );
-      if (!vehicle) return;
-
-      const next = deleteVehicle(current, vehicleId);
-      const response = await fetch(`/api/${cityId}/vehicles/${vehicleId}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as
-          | { error?: string }
-          | null;
-        throw new Error(data?.error ?? "Could not delete the vehicle master.");
-      }
-
-      commit(next, `Deleted ${vehicle.name}`);
-    },
-    [commit],
+    [commit, notify, vehicles],
   );
 
   const handleOptimizeRoute = useCallback(
@@ -1648,6 +1712,7 @@ export default function PlanCanvas({
     commit(baselinePlan, "Reset to the published manual plan");
     setSelectedRouteId(baselinePlan.routes[0]?.route_id ?? null);
     setSelectedStopId(null);
+    setSelectedUnassignedId(null);
   }, [baselinePlan, canResetPlan, commit, notify]);
 
   const beginDrag = useCallback(
@@ -1669,29 +1734,24 @@ export default function PlanCanvas({
     [],
   );
 
+  const beginUnassignedDrag = useCallback(
+    (event: React.DragEvent<HTMLElement>, hotel: UnassignedHotel) => {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", hotel.hotelId);
+      const row = event.currentTarget.closest(".unassigned-stop");
+      if (row) {
+        event.dataTransfer.setDragImage(row as HTMLElement, 22, 18);
+      }
+      setDragState({ hotelId: hotel.hotelId, sourceRouteId: null });
+      setSelectedStopId(null);
+    },
+    [],
+  );
+
   const endDrag = useCallback(() => {
     setDragState(null);
     setDropTarget(null);
   }, []);
-
-  const canDropOnRoute = useCallback(
-    (route: PlanRoute): boolean => {
-      if (!dragState) return true;
-      if (dragState.sourceRouteId === route.route_id) return true;
-      const dragged = findStop(planRef.current, dragState.hotelId);
-      const target = computedById.get(route.route_id);
-      if (!dragged || !target) return true;
-      const projected = projectRouteDayBags(route, [dragged.stop]);
-      return (
-        overCapacityDays(
-          route,
-          projected,
-          normalizeStopDays(dragged.stop),
-        ).length === 0
-      );
-    },
-    [computedById, dragState],
-  );
 
   const handleStopDragOver = useCallback(
     (
@@ -1700,11 +1760,6 @@ export default function PlanCanvas({
       index: number,
     ) => {
       if (!dragState) return;
-      if (!canDropOnRoute(route)) {
-        event.dataTransfer.dropEffect = "none";
-        if (dropTarget?.routeId === route.route_id) setDropTarget(null);
-        return;
-      }
       event.preventDefault();
       event.stopPropagation();
       event.dataTransfer.dropEffect = "move";
@@ -1718,7 +1773,7 @@ export default function PlanCanvas({
         setDropTarget({ routeId: route.route_id, index: gap });
       }
     },
-    [canDropOnRoute, dragState, dropTarget],
+    [dragState, dropTarget],
   );
 
   const handleStopDrop = useCallback(
@@ -1757,18 +1812,13 @@ export default function PlanCanvas({
   const handleRouteDragOver = useCallback(
     (event: React.DragEvent<HTMLElement>, route: PlanRoute) => {
       if (!dragState) return;
-      if (!canDropOnRoute(route)) {
-        event.dataTransfer.dropEffect = "none";
-        if (dropTarget) setDropTarget(null);
-        return;
-      }
       event.preventDefault();
       event.dataTransfer.dropEffect = "move";
       if (dropTarget?.routeId !== route.route_id || dropTarget.index !== null) {
         setDropTarget({ routeId: route.route_id, index: null });
       }
     },
-    [canDropOnRoute, dragState, dropTarget],
+    [dragState, dropTarget],
   );
 
   const handleRouteDrop = useCallback(
@@ -1804,31 +1854,33 @@ export default function PlanCanvas({
     [dragState, endDrag, handleMove, handleReorder],
   );
 
-  const focusIssue = useCallback((issue: PlanIssue) => {
-    if (!issue.route_id) return;
-    setSelectedRouteId(issue.route_id);
-    if (issue.stop_id) {
-      setSelectedStopId(issue.stop_id);
-      const stop = planRef.current.routes
-        .find((route) => route.route_id === issue.route_id)
-        ?.stops.find((candidate) => candidate.hotel_id === issue.stop_id);
-      if (stop) mapRef.current?.focusStop(stop.lat, stop.lon);
-    } else {
-      setSelectedStopId(null);
-    }
-  }, []);
-
   const moveTargets = selectedRoute
     ? plan.routes.filter((route) => route.route_id !== selectedRoute.route_id)
     : [];
   const draggedStop = dragState
-    ? findStop(plan, dragState.hotelId)?.stop ?? null
+    ? findStop(plan, dragState.hotelId)?.stop ??
+      (() => {
+        const entry = unassignedHotels.find(
+          (hotel) => hotel.hotelId === dragState.hotelId,
+        );
+        if (!entry) return null;
+        return {
+          hotel_id: entry.hotelId,
+          name: entry.name,
+          lat: entry.lat,
+          lon: entry.lon,
+          region: 0,
+          service_mins: entry.serviceMins,
+          load_bags: entry.loadBags,
+          rooms: entry.rooms,
+          days: entry.days,
+        } satisfies PlanStop;
+      })()
     : null;
 
   return (
     <div className="flex flex-col w-full h-[100svh] min-h-0 overflow-hidden bg-bone">
       <PlanHeader
-        planName={plan.name}
         cities={cities}
         currentCityId={cityId}
         mode={mode}
@@ -1854,9 +1906,7 @@ export default function PlanCanvas({
           planSwitching={planSwitching}
           mode={mode}
           view={view}
-          viewLabel={viewLabel}
           viewCounts={viewCounts}
-          totalHotelsCount={computation.totals.hotels}
           computedById={computedById}
           depots={depots}
           selectedRouteId={selectedRouteId}
@@ -1866,13 +1916,13 @@ export default function PlanCanvas({
           dropTarget={dropTarget}
           issuesByRoute={issuesByRoute}
           updatingRoutes={updatingRoutes}
+          unassignedHotels={unassignedHotels}
+          selectedUnassignedId={selectedUnassignedHotel?.hotelId ?? null}
           onSwitchPlan={(id) => void switchPlan(id)}
           onOpenSaveAs={openSaveAs}
           onChangeMode={changeMode}
           onChangeView={changeView}
           onOpenCreateRoute={() => setCreateRouteOpen(true)}
-          onOpenNewHotel={() => setNewHotelOpen(true)}
-          onOpenVehicles={() => setVehiclesOpen(true)}
           onOpenNewFacility={(role) => {
             setFacilityRole(role);
             setNewFacilityOpen(true);
@@ -1884,7 +1934,11 @@ export default function PlanCanvas({
           onStopDragOver={handleStopDragOver}
           onStopDrop={handleStopDrop}
           onBeginDrag={beginDrag}
+          onBeginUnassignedDrag={beginUnassignedDrag}
           onEndDrag={endDrag}
+          onAssignUnassigned={(hotelId, routeId) => handleMove(hotelId, routeId)}
+          onSelectUnassigned={selectUnassignedFromTray}
+          onUnassignStop={handleUnassignStop}
           onSetStopDays={handleSetStopDays}
           onMoveWithinRoute={moveWithinRoute}
           onOpenAddHotels={(routeId) => {
@@ -1895,6 +1949,7 @@ export default function PlanCanvas({
           onOptimizeRoute={handleOptimizeRoute}
           onDeleteRoute={handleDeleteRoute}
           onAssignDepot={handleAssignDepot}
+          onOpenRouteSummary={openRouteSummary}
         />
 
         <PlanMapStage
@@ -1910,7 +1965,6 @@ export default function PlanCanvas({
           geometries={geometries}
           regions={regions}
           hexMap={hexMap}
-          inspectorOpen={inspectorOpen}
           view={view}
           viewLabel={viewLabel}
           selectedRoute={selectedRoute ?? null}
@@ -1919,9 +1973,17 @@ export default function PlanCanvas({
           totalHotels={computation.totals.hotels}
           totalRooms={computation.totals.rooms}
           plan={plan}
-          onSelectRoute={selectRoute}
-          onSelectStop={selectStop}
-          onToggleInspector={() => setInspectorOpen((curr) => !curr)}
+          unassignedHotels={unassignedHotels}
+          selectedUnassignedId={selectedUnassignedHotel?.hotelId ?? null}
+          onSelectUnassigned={selectUnassigned}
+          onSelectRoute={(routeId) => {
+            selectRoute(routeId);
+            revealInspector();
+          }}
+          onSelectStop={(routeId, hotelId) => {
+            selectStop(routeId, hotelId);
+            revealInspector();
+          }}
         />
 
         <PlanInspector
@@ -1939,6 +2001,7 @@ export default function PlanCanvas({
           vehicles={vehicles}
           selectedRoute={selectedRoute ?? null}
           selectedStop={selectedStop ?? null}
+          selectedUnassignedHotel={selectedUnassignedHotel}
           selectedStopIndex={selectedStopIndex}
           selectedComputed={selectedComputed}
           selectedComputedStop={selectedComputedStop}
@@ -1948,56 +2011,27 @@ export default function PlanCanvas({
           selectedDay2={selectedDay2}
           otherRoutesOnVehicle={otherRoutesOnVehicle}
           moveTargets={moveTargets}
-          computedById={computedById}
-          issuesByRoute={issuesByRoute}
-          viewIssues={viewIssues}
-          errors={errors}
-          warnings={warnings}
           onSelectStopDays={handleSetStopDays}
           onMoveWithinRoute={moveWithinRoute}
           onMoveStopToRoute={handleMove}
           onFocusStop={(lat, lon) => mapRef.current?.focusStop(lat, lon)}
           onFocusRoute={(routeId) => mapRef.current?.focusRoute(routeId)}
-          onFocusIssue={focusIssue}
           onAssignDepot={handleAssignDepot}
           onAssignVehicle={handleAssignVehicle}
           onSetLaundry={handleSetLaundry}
           onOptimizeRoute={handleOptimizeRoute}
           onDeleteRoute={handleDeleteRoute}
+          onUnassignStop={handleUnassignStop}
+          onAssignUnassigned={(hotelId, routeId) =>
+            handleMove(hotelId, routeId)
+          }
           onOpenAddHotels={() => setAddHotelsOpen(true)}
-          onOpenVehicles={() => setVehiclesOpen(true)}
           onOpenNewFacility={(role) => {
             setFacilityRole(role);
             setNewFacilityOpen(true);
           }}
         />
       </main>
-
-      <PlanStatusBar
-        routeCount={plan.routes.length}
-        hotelCount={computation.totals.hotels}
-        bags={computation.totals.bags}
-        rooms={computation.totals.rooms}
-        distanceKm={computation.totals.distance_km}
-        shiftStartMin={plan.shift.start_min}
-        shiftEndMin={plan.shift.end_min}
-        depotTotals={depotTotals}
-        isSyncing={updatingRoutes.size > 0}
-        errorCount={errors.length}
-        warningCount={warnings.length}
-        healthTone={healthTone}
-        healthLabel={
-          errors.length > 0
-            ? `${errors.length} error${errors.length === 1 ? "" : "s"} · ${warnings.length} warning${warnings.length === 1 ? "" : "s"}`
-            : warnings.length > 0
-              ? `${warnings.length} warning${warnings.length === 1 ? "" : "s"} to review`
-              : isDailyView
-                ? "Daily core view"
-                : isAllView
-                  ? "All day trips within capacity"
-                  : "All routes within capacity"
-        }
-      />
 
       <PlanSaveAsDialog
         open={saveAsOpen}
@@ -2006,19 +2040,6 @@ export default function PlanCanvas({
         onSubmit={handleSaveAsSubmit}
       />
 
-      <PlanNewHotelDialog
-        cityId={cityId}
-        cityName={cityName}
-        open={newHotelOpen}
-        plan={plan}
-        regions={regions}
-        defaultRouteId={selectedRouteId}
-        defaultDay={
-          view === "day1" ? "day1" : view === "day2" ? "day2" : "both"
-        }
-        onClose={() => setNewHotelOpen(false)}
-        onAdd={handleAddNewHotel}
-      />
 
       <PlanNewFacilityDialog
         cityId={cityId}
@@ -2043,16 +2064,9 @@ export default function PlanCanvas({
         onCreate={handleCreateRoute}
       />
 
-      <PlanVehiclesDialog
-        open={vehiclesOpen}
-        plan={plan}
-        onClose={() => setVehiclesOpen(false)}
-        onAdd={handleAddVehicle}
-        onUpdate={handleUpdateVehicle}
-        onDelete={handleDeleteVehicle}
-      />
 
       <PlanAddHotelsDialog
+        cityId={cityId}
         open={addHotelsOpen}
         route={selectedRoute}
         plan={plan}

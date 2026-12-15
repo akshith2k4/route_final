@@ -2,22 +2,22 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, Plus, Search, X } from "lucide-react";
-import type { RegionMeta } from "../lib/coverage";
+import { nearestRegionId, type RegionMeta } from "../lib/coverage";
+import type { HotelAdminItem } from "../lib/hotels";
 import {
   dayLabel,
   normalizeStopDays,
   overCapacityDays,
   projectRouteDayBags,
-  resolveLaundry,
   resolveVehicle,
-  routeDayBags,
-  routeDepot,
+  stopCapacityBlocks,
+  type NewHotelInput,
   type Plan,
   type PlanDay,
   type PlanRoute,
-  type PlanStop,
 } from "../lib/plan";
 import { cn } from "./ui/cn";
+import { capacityBlockLabel } from "./plan/plan-types";
 import {
   btnGhost,
   btnPrimary,
@@ -35,7 +35,6 @@ import {
   dialogClose,
   dialogDayLoads,
   dialogEyebrow,
-  dialogLede,
   dialogSelection,
   dialogWide,
   hotelBulk,
@@ -54,20 +53,34 @@ import {
   hotelSearch,
 } from "./ui/plan-styles";
 
+export type AddHotelSelection =
+  | { kind: "route"; hotelId: string }
+  | { kind: "unassigned"; hotel: NewHotelInput };
+
 type HotelCandidate = {
-  stop: PlanStop;
-  routeId: string;
-  routeName: string;
-  routeColor: string;
+  hotelId: string;
+  name: string;
+  region: number;
+  effectiveBags: number;
+  rooms: number;
+  days: PlanDay[];
+  kind: "route" | "unassigned";
+  sourceRouteName?: string;
+  sourceRouteColor?: string;
+  masterInput?: NewHotelInput;
 };
 
+const hotelSectionLabel =
+  "px-[10px] pt-[10px] pb-[2px] text-[10px] font-bold uppercase tracking-[0.09em] text-faint";
+
 type PlanAddHotelsDialogProps = {
+  cityId: string;
   open: boolean;
   route: PlanRoute | null;
   plan: Plan;
   regions: RegionMeta[];
   onClose: () => void;
-  onAdd: (hotelIds: string[]) => void;
+  onAdd: (selections: AddHotelSelection[]) => void;
 };
 
 function shortRouteName(name: string): string {
@@ -83,6 +96,7 @@ function roomLabel(value: number): string {
 }
 
 export default function PlanAddHotelsDialog({
+  cityId,
   open,
   route,
   plan,
@@ -93,6 +107,11 @@ export default function PlanAddHotelsDialog({
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [query, setQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState("all");
+  const [masterHotels, setMasterHotels] = useState<HotelAdminItem[] | null>(
+    null,
+  );
+  const [masterLoading, setMasterLoading] = useState(false);
+  const [masterError, setMasterError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -100,6 +119,40 @@ export default function PlanAddHotelsDialog({
     setQuery("");
     setRegionFilter("all");
   }, [open, route?.route_id]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setMasterLoading(true);
+    setMasterError(null);
+    void (async () => {
+      try {
+        const response = await fetch(`/api/${cityId}/hotels`);
+        const data = (await response.json().catch(() => null)) as
+          | { hotels?: HotelAdminItem[]; error?: string }
+          | null;
+        if (cancelled) return;
+        if (!response.ok || !data?.hotels) {
+          setMasterHotels([]);
+          setMasterError(
+            data?.error ?? "Could not load the hotel master list.",
+          );
+          return;
+        }
+        setMasterHotels(data.hotels);
+      } catch {
+        if (!cancelled) {
+          setMasterHotels([]);
+          setMasterError("Could not load the hotel master list.");
+        }
+      } finally {
+        if (!cancelled) setMasterLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [cityId, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -117,21 +170,80 @@ export default function PlanAddHotelsDialog({
 
   const candidates = useMemo<HotelCandidate[]>(() => {
     if (!route) return [];
-    return plan.routes
+
+    const routeCandidates: HotelCandidate[] = plan.routes
       .filter((candidate) => candidate.route_id !== route.route_id)
       .flatMap((candidate) =>
         candidate.stops.map((stop) => ({
-          stop,
-          routeId: candidate.route_id,
-          routeName: shortRouteName(candidate.name),
-          routeColor: candidate.color,
+          hotelId: stop.hotel_id,
+          name: stop.name,
+          region: stop.region,
+          effectiveBags: stop.load_bags,
+          rooms: stop.rooms ?? 0,
+          days: normalizeStopDays(stop),
+          kind: "route" as const,
+          sourceRouteName: shortRouteName(candidate.name),
+          sourceRouteColor: candidate.color,
         })),
-      )
-      .sort((a, b) => a.stop.name.localeCompare(b.stop.name));
-  }, [plan, route]);
+      );
+
+    const inPlanIds = new Set(
+      plan.routes.flatMap((candidate) =>
+        candidate.stops.map((stop) => stop.hotel_id),
+      ),
+    );
+    const masterCandidates: HotelCandidate[] = (masterHotels ?? [])
+      .filter((hotel) => hotel.isActive && !inPlanIds.has(hotel.id))
+      .map((hotel) => {
+        const days: PlanDay[] =
+          hotel.dayPlan === "daily"
+            ? ["day1", "day2"]
+            : hotel.dayPlan === "day1"
+              ? ["day1"]
+              : ["day2"];
+        const effectiveBags =
+          days.length === 2 ? hotel.loadBags : hotel.alternateLoadBags;
+        const region =
+          regions.find(
+            (candidate) =>
+              candidate.short_name === hotel.regionName ||
+              candidate.name === hotel.regionName,
+          )?.id ??
+          nearestRegionId(hotel.latitude, hotel.longitude, regions) ??
+          regions[0]?.id ??
+          0;
+        return {
+          hotelId: hotel.id,
+          name: hotel.name,
+          region,
+          effectiveBags,
+          rooms: hotel.rooms,
+          days,
+          kind: "unassigned" as const,
+          masterInput: {
+            id: hotel.id,
+            name: hotel.name,
+            address: hotel.address,
+            lat: hotel.latitude,
+            lon: hotel.longitude,
+            region,
+            service_mins: hotel.stopMins,
+            load_bags: effectiveBags,
+            daily_load_bags: hotel.loadBags,
+            alternate_load_bags: hotel.alternateLoadBags,
+            rooms: hotel.rooms,
+            days,
+          },
+        };
+      });
+
+    return [...masterCandidates, ...routeCandidates].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+  }, [masterHotels, plan, regions, route]);
 
   const regionOptions = useMemo(() => {
-    const ids = new Set(candidates.map((candidate) => candidate.stop.region));
+    const ids = new Set(candidates.map((candidate) => candidate.region));
     return [...ids]
       .sort((a, b) => a - b)
       .map((id) => ({
@@ -145,46 +257,44 @@ export default function PlanAddHotelsDialog({
     return candidates.filter((candidate) => {
       if (
         regionFilter !== "all" &&
-        String(candidate.stop.region) !== regionFilter
+        String(candidate.region) !== regionFilter
       ) {
         return false;
       }
       if (!needle) return true;
       return (
-        candidate.stop.name.toLowerCase().includes(needle) ||
-        candidate.routeName.toLowerCase().includes(needle)
+        candidate.name.toLowerCase().includes(needle) ||
+        (candidate.sourceRouteName ?? "").toLowerCase().includes(needle)
       );
     });
   }, [candidates, query, regionFilter]);
 
   if (!open || !route) return null;
 
-  const depot = routeDepot(plan, route);
-  const laundry = resolveLaundry(plan, route);
   const vehicle = resolveVehicle(plan, route);
   const hasVehicle = vehicle !== null;
   const selectedCandidates = candidates.filter((candidate) =>
-    selected.has(candidate.stop.hotel_id),
+    selected.has(candidate.hotelId),
   );
   const selectedBags = selectedCandidates.reduce(
-    (sum, candidate) => sum + candidate.stop.load_bags,
+    (sum, candidate) => sum + candidate.effectiveBags,
     0,
   );
   const selectedRooms = selectedCandidates.reduce(
-    (sum, candidate) => sum + (candidate.stop.rooms ?? 0),
+    (sum, candidate) => sum + candidate.rooms,
     0,
   );
-  const currentDayBags = routeDayBags(route);
   const selectedDays: PlanDay[] = [
     ...new Set(
-      selectedCandidates.flatMap((candidate) =>
-        normalizeStopDays(candidate.stop),
-      ),
+      selectedCandidates.flatMap((candidate) => candidate.days),
     ),
   ];
   const projectedDayBags = projectRouteDayBags(
     route,
-    selectedCandidates.map((candidate) => candidate.stop),
+    selectedCandidates.map((candidate) => ({
+      days: candidate.days,
+      load_bags: candidate.effectiveBags,
+    })),
   );
   const overDays = hasVehicle
     ? overCapacityDays(route, projectedDayBags, selectedDays)
@@ -199,9 +309,15 @@ export default function PlanAddHotelsDialog({
     : overSafeLoad
       ? "warn"
       : "ok";
+  const filteredUnassigned = filtered.filter(
+    (candidate) => candidate.kind === "unassigned",
+  );
+  const filteredRouteCandidates = filtered.filter(
+    (candidate) => candidate.kind === "route",
+  );
   const allVisibleSelected =
     filtered.length > 0 &&
-    filtered.every((candidate) => selected.has(candidate.stop.hotel_id));
+    filtered.every((candidate) => selected.has(candidate.hotelId));
 
   function toggleHotel(hotelId: string) {
     setSelected((current) => {
@@ -213,7 +329,7 @@ export default function PlanAddHotelsDialog({
   }
 
   function toggleVisible() {
-    const visibleIds = filtered.map((candidate) => candidate.stop.hotel_id);
+    const visibleIds = filtered.map((candidate) => candidate.hotelId);
     setSelected((current) => {
       const next = new Set(current);
       if (allVisibleSelected) {
@@ -223,6 +339,75 @@ export default function PlanAddHotelsDialog({
       }
       return next;
     });
+  }
+
+  function renderCandidate(candidate: HotelCandidate) {
+    if (!route) return null;
+    const isSelected = selected.has(candidate.hotelId);
+    const regionLabel =
+      regionById.get(candidate.region)?.short_name ??
+      `Region ${candidate.region}`;
+    const blocks = stopCapacityBlocks(plan, route, {
+      days: candidate.days,
+      load_bags: candidate.effectiveBags,
+    });
+    return (
+      <label
+        key={candidate.hotelId}
+        className={isSelected ? hotelOptionSelected : hotelOption}
+      >
+        <input
+          className={hotelOptionInput}
+          type="checkbox"
+          checked={isSelected}
+          onChange={() => toggleHotel(candidate.hotelId)}
+        />
+        <span
+          className={isSelected ? hotelOptionCheckSelected : hotelOptionCheck}
+          aria-hidden="true"
+        >
+          {isSelected && <Check size={11} />}
+        </span>
+        <span className={hotelOptionMain}>
+          <b>{candidate.name}</b>
+          <span>
+            {candidate.kind === "route" ? (
+              <>
+                <span
+                  className={hotelOptionDot}
+                  style={{ background: candidate.sourceRouteColor }}
+                />
+                {candidate.sourceRouteName} · {regionLabel}
+              </>
+            ) : (
+              `Master list · ${regionLabel}`
+            )}
+          </span>
+        </span>
+        <span className="flex flex-none flex-col items-end gap-px text-right">
+          <span className={hotelOptionBags}>
+            {bagLabel(candidate.effectiveBags)} · {roomLabel(candidate.rooms)}
+          </span>
+          {blocks.length > 0 && (
+            <span className="text-[#7d5a24] text-[9px] font-semibold leading-[1.25]">
+              Over capacity · {capacityBlockLabel(blocks)}
+            </span>
+          )}
+        </span>
+      </label>
+    );
+  }
+
+  function handleAdd() {
+    const selections: AddHotelSelection[] = [];
+    for (const candidate of selectedCandidates) {
+      if (candidate.kind === "route") {
+        selections.push({ kind: "route", hotelId: candidate.hotelId });
+      } else if (candidate.masterInput) {
+        selections.push({ kind: "unassigned", hotel: candidate.masterInput });
+      }
+    }
+    onAdd(selections);
   }
 
   return (
@@ -254,20 +439,8 @@ export default function PlanAddHotelsDialog({
         <h2 id="plan-add-hotels-title">
           Add hotels to {shortRouteName(route.name)}
         </h2>
-        <p className={dialogLede}>
-          Selected hotels leave their current routes and join this route with
-          cheapest insertion, then a 2-opt polish. Starts at {depot.name};
-          returns{" "}
-          {laundry
-            ? `via ${laundry.name} (${laundry.service_mins} min on site) to ${depot.name}`
-            : `directly to ${depot.name}`}
-          .{" "}
-          {hasVehicle
-            ? `${route.nominal_cap} bag vehicle · safe load ${route.max_load} · currently Day 1 ${bagLabel(currentDayBags.day1)}, Day 2 ${bagLabel(currentDayBags.day2)}.`
-            : `No vehicle assigned · currently Day 1 ${bagLabel(currentDayBags.day1)}, Day 2 ${bagLabel(currentDayBags.day2)}.`}
-        </p>
 
-        <div className={hotelFilters}>
+        <div className={cn(hotelFilters, "mt-4")}>
           <label className={hotelSearch}>
             <Search size={14} />
             <input
@@ -309,58 +482,34 @@ export default function PlanAddHotelsDialog({
         </div>
 
         <div className={hotelList}>
-          {filtered.length === 0 ? (
+          {masterLoading && masterHotels === null ? (
+            <p className={hotelListEmpty}>Loading hotel master list…</p>
+          ) : filtered.length === 0 ? (
             <p className={hotelListEmpty}>
               {candidates.length === 0
-                ? "Every existing hotel is already on this route."
+                ? "No hotels available to add. Create new hotels on the Hotels page first."
                 : "No hotels match this search or region filter."}
             </p>
           ) : (
-            filtered.map((candidate) => {
-              const isSelected = selected.has(candidate.stop.hotel_id);
-              const regionLabel =
-                regionById.get(candidate.stop.region)?.short_name ??
-                `Region ${candidate.stop.region}`;
-              return (
-                <label
-                  key={candidate.stop.hotel_id}
-                  className={
-                    isSelected ? hotelOptionSelected : hotelOption
-                  }
-                >
-                  <input
-                    className={hotelOptionInput}
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={() => toggleHotel(candidate.stop.hotel_id)}
-                  />
-                  <span
-                    className={
-                      isSelected
-                        ? hotelOptionCheckSelected
-                        : hotelOptionCheck
-                    }
-                    aria-hidden="true"
-                  >
-                    {isSelected && <Check size={11} />}
-                  </span>
-                  <span className={hotelOptionMain}>
-                    <b>{candidate.stop.name}</b>
-                    <span>
-                      <span
-                        className={hotelOptionDot}
-                        style={{ background: candidate.routeColor }}
-                      />
-                      {candidate.routeName} · {regionLabel}
-                    </span>
-                  </span>
-                  <span className={hotelOptionBags}>
-                    {bagLabel(candidate.stop.load_bags)} ·{" "}
-                    {roomLabel(candidate.stop.rooms ?? 0)}
-                  </span>
-                </label>
-              );
-            })
+            <>
+              {filteredUnassigned.length > 0 && (
+                <>
+                  <p className={hotelSectionLabel}>Not on any route</p>
+                  {filteredUnassigned.map(renderCandidate)}
+                </>
+              )}
+              {filteredRouteCandidates.length > 0 && (
+                <>
+                  <p className={hotelSectionLabel}>
+                    On other routes — will move
+                  </p>
+                  {filteredRouteCandidates.map(renderCandidate)}
+                </>
+              )}
+              {masterError && (
+                <p className={hotelListEmpty}>{masterError}</p>
+              )}
+            </>
           )}
         </div>
 
@@ -422,10 +571,13 @@ export default function PlanAddHotelsDialog({
                 {overDays
                   .map(
                     (day) =>
-                      `${dayLabel(day)} would carry ${projectedDayBags[day]} of ${route.nominal_cap} bags`,
+                      `${dayLabel(day)} would carry ${projectedDayBags[day]} of ${route.nominal_cap} bags (+${
+                        projectedDayBags[day] - route.nominal_cap
+                      } over)`,
                   )
                   .join(" and ")}{" "}
-                — remove hotels before adding.
+                — you can still add them; assign a larger vehicle or adjust
+                the route afterwards.
               </>
             ) : overSafeLoad ? (
               <>
@@ -448,6 +600,12 @@ export default function PlanAddHotelsDialog({
           <span className={dialogSelection}>
             {selected.size} hotel{selected.size === 1 ? "" : "s"} ·{" "}
             {bagLabel(selectedBags)} · {roomLabel(selectedRooms)}
+            {overCapacity && (
+              <span className="text-[#7d5a24] font-semibold">
+                {" "}
+                · over capacity on {overDays.map(dayLabel).join(" & ")}
+              </span>
+            )}
           </span>
           <button type="button" className={btnGhost} onClick={onClose}>
             Cancel
@@ -455,15 +613,25 @@ export default function PlanAddHotelsDialog({
           <button
             type="button"
             className={btnPrimary}
-            disabled={selected.size === 0 || overCapacity}
-            onClick={() =>
-              onAdd(selectedCandidates.map((candidate) => candidate.stop.hotel_id))
+            disabled={selected.size === 0}
+            title={
+              overCapacity
+                ? `Over capacity — ${overDays
+                    .map(
+                      (day) =>
+                        `${dayLabel(day)} ${projectedDayBags[day]}/${route.nominal_cap} bags`,
+                    )
+                    .join(", ")}. Adding is still allowed.`
+                : undefined
             }
+            onClick={handleAdd}
           >
             <Plus size={14} />
             {selected.size === 0
               ? "Add hotels"
-              : `Add ${selected.size} hotel${selected.size === 1 ? "" : "s"}`}
+              : `Add ${selected.size} hotel${selected.size === 1 ? "" : "s"}${
+                  overCapacity ? " anyway" : ""
+                }`}
           </button>
         </div>
       </div>

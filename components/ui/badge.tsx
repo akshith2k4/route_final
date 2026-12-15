@@ -11,7 +11,7 @@ const variants: Record<DayVariant, string> = {
 
 export function DayBadge({ variant, children }: { variant: DayVariant; children?: ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center rounded-full px-[7px] py-[2px] text-[8px] font-bold whitespace-nowrap", variants[variant])}>
+    <span className={cn("inline-flex items-center rounded-full px-[9px] py-[3px] text-[11px] font-bold whitespace-nowrap", variants[variant])}>
       {children}
     </span>
   );

@@ -26,6 +26,7 @@ import { Field } from "./ui/field";
 import { Notice } from "./ui/notice";
 import { cn } from "./ui/cn";
 import CitySwitcher from "./city-switcher";
+import BrandLogo from "./brand-logo";
 import {
   addressRow,
   addressRowButton,
@@ -491,41 +492,22 @@ export default function FacilitiesDashboard({
 
   return (
     <div className={`plan-app [display:flex] [flex-direction:column] [width:100%] [height:100svh] [min-height:0] [overflow:hidden] [background:var(--bone)] hotels-app`}>
-      <header className={`topbar [position:relative] [z-index:40] [display:grid] [flex:0_0_auto] [grid-template-columns:1fr_auto_1fr] [align-items:center] [gap:18px] [height:66px] [padding:0_22px] [border-bottom:1px_solid_var(--line)] [background:rgba(247,_243,_235,_0.94)] [backdrop-filter:blur(14px)] max-[900px]:[grid-template-columns:1fr_auto] max-[760px]:[position:sticky] max-[760px]:[top:0] max-[760px]:[grid-template-columns:1fr_auto] max-[760px]:[gap:10px] max-[760px]:[height:60px] max-[760px]:[padding:0_16px] max-[560px]:[height:58px] max-[560px]:[padding:0_12px] plan-topbar [grid-template-columns:auto_minmax(0,_1fr)_auto] [height:64px] [gap:20px]`}>
+      <header className={`topbar [position:relative] [z-index:40] [display:grid] [flex:0_0_auto] [grid-template-columns:1fr_auto_1fr] [align-items:center] [gap:18px] [height:66px] [padding:0_22px] [border-bottom:1px_solid_var(--line)] [background:rgba(255,_255,_255,_0.94)] [backdrop-filter:blur(14px)] max-[900px]:[grid-template-columns:1fr_auto] max-[760px]:[position:sticky] max-[760px]:[top:0] max-[760px]:[grid-template-columns:1fr_auto] max-[760px]:[gap:10px] max-[760px]:[height:60px] max-[760px]:[padding:0_16px] max-[560px]:[height:58px] max-[560px]:[padding:0_12px] plan-topbar [grid-template-columns:auto_minmax(0,_1fr)_auto] [height:76px] [gap:20px]`}>
         <div className="flex min-w-0 items-center gap-3 justify-self-start">
-        <Link className={`brand [display:inline-flex] [align-items:center] [justify-self:start] [gap:10px] [min-width:0] [border-radius:10px] [text-align:left] max-[560px]:[gap:8px]`} href={`/${cityId}`} aria-label="Back to the coverage atlas">
-          <span className={`brand-mark [display:grid] [flex:0_0_auto] [width:35px] [height:35px] [place-items:center] [border-radius:10px] [background:var(--ink)] [color:var(--cream)] [box-shadow:inset_0_0_0_1px_rgba(255,_255,_255,_0.07)] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#25382d] [.brand:hover_&]:[transform:translateY(-1px)] [&_svg]:[width:21px] [&_svg]:[height:21px] max-[560px]:[width:32px] max-[560px]:[height:32px]`} aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4.5 7.5c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M4.5 12c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M4.5 16.5c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
+        <Link className={`brand [display:inline-flex] [align-items:center] [justify-self:start] [gap:10px] [min-width:0] [border-radius:10px] [text-align:left] max-[560px]:[gap:8px]`} href={`/${cityId}`} aria-label="Back to plan canvas">
+          <span className={`brand-mark [display:grid] [flex:0_0_auto] [width:40px] [height:40px] [place-items:center] [border-radius:10px] [background:transparent] [transition:background_160ms_ease,_transform_160ms_ease] [.brand:hover_&]:[background:#f1f1ef] [.brand:hover_&]:[transform:translateY(-1px)] [&_img]:[width:36px] [&_img]:[height:36px] max-[560px]:[width:36px] max-[560px]:[height:36px]`} aria-hidden="true">
+            <BrandLogo />
           </span>
           <span className={`brand-copy [display:flex] [flex-direction:column] [gap:1px] [line-height:1.1]`}>
-            <span className={`brand-name [font-size:15px] [font-weight:600] [letter-spacing:-0.025em] max-[560px]:[font-size:14px]`}>LinenGrass</span>
-            <span className={`brand-sub [color:var(--faint)] [font-size:8.5px] [font-weight:600] [letter-spacing:0.14em] [text-transform:uppercase] max-[760px]:[display:none]`}>Facility master</span>
+            <span className={`brand-name [font-size:19px] [font-weight:600] [letter-spacing:-0.025em] max-[560px]:[font-size:16px]`}>LinenGrass</span>
+            <span className={`brand-sub [color:var(--faint)] [font-size:11px] [font-weight:600] [letter-spacing:0.14em] [text-transform:uppercase] max-[760px]:[display:none]`}>Facility master</span>
           </span>
         </Link>
           <CitySwitcher cities={cities} currentCityId={cityId} />
         </div>
 
-        <div className={`plan-heading [display:flex] [flex-direction:column] [align-items:center] [justify-self:center] [gap:2px] [min-width:0] [text-align:center] [&_h1]:[font-family:var(--font-instrument-serif),_Georgia,_"Times_New_Roman",_serif] [&_h1]:[font-size:23px] [&_h1]:[font-weight:400] [&_h1]:[line-height:1] [&_h1]:[letter-spacing:-0.01em]`}>
-          <span className={`eyebrow [display:flex] [align-items:center] [gap:8px] [color:var(--muted)] [font-size:9px] [font-weight:700] [letter-spacing:0.145em] [text-transform:uppercase]`}>
+        <div className={`plan-heading [display:flex] [flex-direction:column] [align-items:center] [justify-self:center] [gap:2px] [min-width:0] [text-align:center] [&_h1]:[font-family:var(--font-instrument-serif),_Georgia,_"Times_New_Roman",_serif] [&_h1]:[font-size:29px] [&_h1]:[font-weight:400] [&_h1]:[line-height:1] [&_h1]:[letter-spacing:-0.01em]`}>
+          <span className={`eyebrow [display:flex] [align-items:center] [gap:8px] [color:var(--muted)] [font-size:12px] [font-weight:700] [letter-spacing:0.145em] [text-transform:uppercase] [white-space:nowrap] max-[1180px]:[display:none]`}>
             <span className={`eyebrow__dot [width:5px] [height:5px] [border-radius:50%] [background:#3c7a55] [box-shadow:0_0_0_3px_rgba(60,_122,_85,_0.1)]`} />
             Operations · Logistics master
           </span>
@@ -534,7 +516,7 @@ export default function FacilitiesDashboard({
           </div>
         </div>
 
-        <div className={`plan-actions [display:flex] [align-items:center] [justify-self:end] [gap:9px] [min-width:0]`}>
+        <div className={`plan-actions [display:flex] [align-items:center] [justify-self:end] [gap:10px] [min-width:0]`}>
           <ButtonLink href={`/${cityId}/hotels`} variant="ghost">
             Hotels
           </ButtonLink>
@@ -562,7 +544,7 @@ export default function FacilitiesDashboard({
 
         <section className={`hotels-panel overflow-hidden [border:1px_solid_var(--line)] rounded-[12px] bg-paper`} aria-label="Facility master list">
           <div className={`hotels-toolbar flex items-center gap-[8px] flex-wrap pt-[12px] pr-[12px] pb-[12px] pl-[12px] [border-bottom:1px_solid_var(--line)] max-[760px]:items-stretch`}>
-            <label className={`hotels-search flex flex-[1_1_260px] items-center gap-[6px] h-[32px] pt-0 pr-[9px] pb-0 pl-[9px] [border:1px_solid_var(--line)] rounded-[7px] bg-paper text-muted focus-within:border-line-strong focus-within:text-ink [&_input]:flex-1 [&_input]:min-w-0 [&_input]:[border:0] [&_input]:[outline:0] [&_input]:bg-transparent [&_input]:text-ink [&_input]:text-[10px] [&_input::placeholder]:text-faint max-[760px]:basis-full`}>
+            <label className={`hotels-search flex flex-[1_1_260px] items-center gap-[8px] h-[38px] pt-0 pr-[11px] pb-0 pl-[11px] [border:1px_solid_var(--line)] rounded-[7px] bg-paper text-muted focus-within:border-line-strong focus-within:text-ink [&_input]:flex-1 [&_input]:min-w-0 [&_input]:[border:0] [&_input]:[outline:0] [&_input]:bg-transparent [&_input]:text-ink [&_input]:text-[13px] [&_input::placeholder]:text-faint max-[760px]:basis-full`}>
               <Search size={14} />
               <input
                 type="search"
@@ -574,7 +556,7 @@ export default function FacilitiesDashboard({
             </label>
 
             <select
-              className={`hotels-filter h-[32px] max-w-[230px] pt-0 pr-[8px] pb-0 pl-[8px] [border:1px_solid_var(--line)] rounded-[7px] [outline:none] bg-paper text-ink-soft text-[9.5px] focus:border-line-strong max-[760px]:flex-1 max-[760px]:max-w-[none]`}
+              className={`hotels-filter h-[38px] max-w-[230px] pt-0 pr-[30px] pb-0 pl-[10px] [border:1px_solid_var(--line)] rounded-[8px] [outline:none] bg-paper text-ink-soft text-[12px] focus:border-line-strong max-[760px]:flex-1 max-[760px]:max-w-[none]`}
               value={roleFilter}
               onChange={(event) =>
                 setRoleFilter(event.target.value as RoleFilter)
@@ -588,7 +570,7 @@ export default function FacilitiesDashboard({
             </select>
 
             <select
-              className={`hotels-filter h-[32px] max-w-[230px] pt-0 pr-[8px] pb-0 pl-[8px] [border:1px_solid_var(--line)] rounded-[7px] [outline:none] bg-paper text-ink-soft text-[9.5px] focus:border-line-strong max-[760px]:flex-1 max-[760px]:max-w-[none]`}
+              className={`hotels-filter h-[38px] max-w-[230px] pt-0 pr-[30px] pb-0 pl-[10px] [border:1px_solid_var(--line)] rounded-[8px] [outline:none] bg-paper text-ink-soft text-[12px] focus:border-line-strong max-[760px]:flex-1 max-[760px]:max-w-[none]`}
               value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(event.target.value as StatusFilter)
@@ -600,13 +582,13 @@ export default function FacilitiesDashboard({
               <option value="inactive">Inactive</option>
             </select>
 
-            <span className={`hotels-count text-[12px] font-semibold text-ink-soft ml-auto text-faint text-[9px] font-semibold tabular-nums whitespace-nowrap max-[760px]:w-full max-[760px]:ml-0`}>
+            <span className={`hotels-count ml-auto text-faint text-[11.5px] font-semibold tabular-nums whitespace-nowrap max-[760px]:w-full max-[760px]:ml-0`}>
               {filtered.length} of {facilities.length} facilities
             </span>
           </div>
 
           <div className={`hotels-table-wrap w-full overflow-auto`}>
-            <table className={`hotels-table w-full min-w-[1060px] border-collapse [&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:pt-[9px] [&_th]:pr-[12px] [&_th]:pb-[9px] [&_th]:pl-[12px] [&_th]:[border-bottom:1px_solid_var(--line)] [&_th]:bg-paper-strong [&_th]:text-faint [&_th]:text-[7.5px] [&_th]:font-extrabold [&_th]:tracking-[0.09em] [&_th]:text-left [&_th]:uppercase [&_th]:whitespace-nowrap [&_td]:pt-[10px] [&_td]:pr-[12px] [&_td]:pb-[10px] [&_td]:pl-[12px] [&_td]:[border-bottom:1px_solid_var(--line)] [&_td]:text-ink-soft [&_td]:text-[9.5px] [&_td]:align-middle [&_tbody_tr:last-child_td]:[border-bottom:0] [&_tbody_tr:hover]:bg-bone facilities-table min-w-[900px]`}>
+            <table className={`hotels-table w-full min-w-[1160px] border-collapse [&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:pt-[11px] [&_th]:pr-[12px] [&_th]:pb-[11px] [&_th]:pl-[12px] [&_th]:[border-bottom:1px_solid_var(--line)] [&_th]:bg-paper-strong [&_th]:text-faint [&_th]:text-[11px] [&_th]:font-extrabold [&_th]:tracking-[0.09em] [&_th]:text-left [&_th]:uppercase [&_th]:whitespace-nowrap [&_td]:pt-[12px] [&_td]:pr-[12px] [&_td]:pb-[12px] [&_td]:pl-[12px] [&_td]:[border-bottom:1px_solid_var(--line)] [&_td]:text-ink-soft [&_td]:text-[13px] [&_td]:align-middle [&_tbody_tr:last-child_td]:[border-bottom:0] [&_tbody_tr:hover]:bg-bone facilities-table min-w-[1040px]`}>
               <thead>
                 <tr>
                   <th>Facility</th>
@@ -642,7 +624,7 @@ export default function FacilitiesDashboard({
                       className={item.isActive ? "" : `is-inactive [.hotels-table_tbody_&]:opacity-55`}
                     >
                       <td>
-                        <div className={`hotels-name flex items-center gap-[7px] min-w-[180px] [&>svg]:flex-none [&>svg]:text-muted [&>span]:flex [&>span]:flex-col [&>span]:gap-[1px] [&>span]:min-w-0 [&_b]:overflow-hidden [&_b]:text-ink [&_b]:text-[10px] [&_b]:font-[650] [&_b]:tracking-[-0.005em] [&_b]:text-ellipsis [&_b]:whitespace-nowrap [&_small]:overflow-hidden [&_small]:text-faint [&_small]:font-mono [&_small]:text-[7.5px] [&_small]:text-ellipsis [&_small]:whitespace-nowrap`}>
+                        <div className={`hotels-name flex items-center gap-[9px] min-w-[210px] [&>svg]:flex-none [&>svg]:text-muted [&>span]:flex [&>span]:flex-col [&>span]:gap-[1px] [&>span]:min-w-0 [&_b]:overflow-hidden [&_b]:text-ink [&_b]:text-[13.5px] [&_b]:font-[650] [&_b]:tracking-[-0.005em] [&_b]:text-ellipsis [&_b]:whitespace-nowrap [&_small]:overflow-hidden [&_small]:text-faint [&_small]:font-mono [&_small]:text-[10.5px] [&_small]:text-ellipsis [&_small]:whitespace-nowrap`}>
                           <span>
                             <b>{item.name}</b>
                             <small>{item.id}</small>
@@ -661,22 +643,29 @@ export default function FacilitiesDashboard({
                             backgroundColor: "var(--color-surface-2, #f1f5f9)",
                             fontFamily: "monospace",
                             fontWeight: 600,
-                            fontSize: "12px",
+                            fontSize: "13px",
                           }}
                         >
                           {item.shortName}
                         </span>
                       </td>
-                      <td className={`hotels-address block max-w-[210px] overflow-hidden text-muted text-ellipsis whitespace-nowrap`}>
-                        {item.address || "—"}
+                      <td>
+                        <span
+                          className={`hotels-address block max-w-[210px] overflow-hidden text-muted text-ellipsis whitespace-nowrap`}
+                          title={item.address || undefined}
+                        >
+                          {item.address || "—"}
+                        </span>
                       </td>
                       <td>
                         {item.isLaundry
                           ? `${item.serviceMins} min`
                           : "—"}
                       </td>
-                      <td className={`hotels-coords inline-flex items-center gap-[4px] text-faint text-[8px] tabular-nums whitespace-nowrap`}>
-                        {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
+                      <td>
+                        <span className={`hotels-coords inline-flex items-center gap-[5px] text-faint text-[11px] tabular-nums whitespace-nowrap`}>
+                          {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
+                        </span>
                       </td>
                       <td>
                         <span
@@ -708,16 +697,16 @@ export default function FacilitiesDashboard({
                         <div className={`hotels-row-actions flex justify-end gap-[3px]`}>
                           <button
                             type="button"
-                            className={`hotels-icon-btn grid w-[26px] h-[26px] place-items-center [border:1px_solid_transparent] rounded-[6px] text-muted [transition:background_120ms_ease,_border-color_120ms_ease,_color_120ms_ease] [&:hover:not(:disabled)]:border-line [&:hover:not(:disabled)]:bg-bone [&:hover:not(:disabled)]:text-ink disabled:opacity-35`}
+                            className={`hotels-icon-btn grid w-[30px] h-[30px] place-items-center [border:1px_solid_transparent] rounded-[6px] text-muted [transition:background_120ms_ease,_border-color_120ms_ease,_color_120ms_ease] [&:hover:not(:disabled)]:border-line [&:hover:not(:disabled)]:bg-bone [&:hover:not(:disabled)]:text-ink disabled:opacity-35`}
                             title="Edit facility"
                             onClick={() => openEdit(item)}
                             aria-label={`Edit ${item.name}`}
                           >
-                            <Pencil size={14} />
+                            <Pencil size={16} />
                           </button>
                           <button
                             type="button"
-                            className={`hotels-icon-btn grid w-[26px] h-[26px] place-items-center [border:1px_solid_transparent] rounded-[6px] text-muted [transition:background_120ms_ease,_border-color_120ms_ease,_color_120ms_ease] [&:hover:not(:disabled)]:border-line [&:hover:not(:disabled)]:bg-bone [&:hover:not(:disabled)]:text-ink disabled:opacity-35`}
+                            className={`hotels-icon-btn grid w-[30px] h-[30px] place-items-center [border:1px_solid_transparent] rounded-[6px] text-muted [transition:background_120ms_ease,_border-color_120ms_ease,_color_120ms_ease] [&:hover:not(:disabled)]:border-line [&:hover:not(:disabled)]:bg-bone [&:hover:not(:disabled)]:text-ink disabled:opacity-35`}
                             title={
                               item.isActive
                                 ? "Deactivate facility"
@@ -732,13 +721,13 @@ export default function FacilitiesDashboard({
                             }
                           >
                             <Power
-                              size={14}
+                              size={16}
                               color={item.isActive ? "#f59e0b" : "#10b981"}
                             />
                           </button>
                           <button
                             type="button"
-                            className={`hotels-icon-btn grid w-[26px] h-[26px] place-items-center [border:1px_solid_transparent] rounded-[6px] text-muted [transition:background_120ms_ease,_border-color_120ms_ease,_color_120ms_ease] [&:hover:not(:disabled)]:border-line [&:hover:not(:disabled)]:bg-bone [&:hover:not(:disabled)]:text-ink disabled:opacity-35 hotels-icon-btn--danger [&:hover:not(:disabled)]:border-[#f2d2cc] [&:hover:not(:disabled)]:bg-[#fbeae6] [&:hover:not(:disabled)]:text-danger`}
+                            className={`hotels-icon-btn grid w-[30px] h-[30px] place-items-center [border:1px_solid_transparent] rounded-[6px] text-muted [transition:background_120ms_ease,_border-color_120ms_ease,_color_120ms_ease] [&:hover:not(:disabled)]:border-line [&:hover:not(:disabled)]:bg-bone [&:hover:not(:disabled)]:text-ink disabled:opacity-35 hotels-icon-btn--danger [&:hover:not(:disabled)]:border-[#f2d2cc] [&:hover:not(:disabled)]:bg-[#fbeae6] [&:hover:not(:disabled)]:text-danger`}
                             title={
                               item.usedByPlans.length > 0
                                 ? "Cannot delete while in use by a plan or vehicle. Deactivate instead."
@@ -748,7 +737,7 @@ export default function FacilitiesDashboard({
                             onClick={() => removeFacility(item)}
                             aria-label={`Delete ${item.name}`}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={16} />
                           </button>
                         </div>
                       </td>

@@ -1,11 +1,20 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { Hotel, RegionMeta } from "./coverage";
 import { db } from "./db";
-import { hotels, type HotelRow } from "../db/schema";
+import { hotels, plans, type HotelRow } from "../db/schema";
 import { clearCityCache } from "./cities";
+import type { Plan } from "./plan";
 
 export const HOTEL_DAY_PLANS = ["daily", "day1", "day2"] as const;
 export type HotelDayPlan = (typeof HOTEL_DAY_PLANS)[number];
+
+export type HotelRouteAssignment = {
+  planId: string;
+  planName: string;
+  routeId: string;
+  routeName: string;
+  isManualPlan: boolean;
+};
 
 export type HotelAdminItem = {
   id: string;
@@ -22,6 +31,8 @@ export type HotelAdminItem = {
   rooms: number;
   dayPlan: HotelDayPlan;
   isActive: boolean;
+  /** Routes (across city plans) that currently include this hotel as a stop. */
+  routeAssignments: HotelRouteAssignment[];
 };
 
 export type HotelInput = {
@@ -54,7 +65,10 @@ export function isHotelDayPlan(value: unknown): value is HotelDayPlan {
   );
 }
 
-function toHotelAdminItem(row: HotelRow): HotelAdminItem {
+function toHotelAdminItem(
+  row: HotelRow,
+  routeAssignments: HotelRouteAssignment[] = [],
+): HotelAdminItem {
   return {
     id: row.id,
     name: row.name,
@@ -68,7 +82,48 @@ function toHotelAdminItem(row: HotelRow): HotelAdminItem {
     rooms: row.rooms,
     dayPlan: isHotelDayPlan(row.dayPlan) ? row.dayPlan : "daily",
     isActive: row.isActive,
+    routeAssignments,
   };
+}
+
+async function getRouteAssignmentsByHotel(
+  cityId: string,
+): Promise<Map<string, HotelRouteAssignment[]>> {
+  const planRows = await db
+    .select({ id: plans.id, name: plans.name, data: plans.data })
+    .from(plans)
+    .where(eq(plans.cityId, cityId))
+    .orderBy(desc(plans.updatedAt));
+
+  const byHotel = new Map<string, HotelRouteAssignment[]>();
+  for (const row of planRows) {
+    const plan = row.data as Plan | null;
+    if (!plan || !Array.isArray(plan.routes)) continue;
+    for (const route of plan.routes) {
+      if (!Array.isArray(route.stops)) continue;
+      for (const stop of route.stops) {
+        if (!stop?.hotel_id) continue;
+        const list = byHotel.get(stop.hotel_id) ?? [];
+        if (
+          list.some(
+            (entry) =>
+              entry.planId === row.id && entry.routeId === route.route_id,
+          )
+        ) {
+          continue;
+        }
+        list.push({
+          planId: row.id,
+          planName: row.name,
+          routeId: route.route_id,
+          routeName: route.name,
+          isManualPlan: row.id === "manual-current",
+        });
+        byHotel.set(stop.hotel_id, list);
+      }
+    }
+  }
+  return byHotel;
 }
 
 export async function getHotelRows(cityId: string): Promise<HotelRow[]> {
@@ -82,12 +137,17 @@ export async function getHotelRows(cityId: string): Promise<HotelRow[]> {
 export async function getHotelAdminItems(
   cityId: string,
 ): Promise<HotelAdminItem[]> {
-  const rows = await db
-    .select()
-    .from(hotels)
-    .where(eq(hotels.cityId, cityId))
-    .orderBy(asc(hotels.name));
-  return rows.map(toHotelAdminItem);
+  const [rows, assignments] = await Promise.all([
+    db
+      .select()
+      .from(hotels)
+      .where(eq(hotels.cityId, cityId))
+      .orderBy(asc(hotels.name)),
+    getRouteAssignmentsByHotel(cityId),
+  ]);
+  return rows.map((row) =>
+    toHotelAdminItem(row, assignments.get(row.id) ?? []),
+  );
 }
 
 /**
@@ -252,7 +312,7 @@ export async function createHotel(
     .returning();
 
   clearCityCache(cityId);
-  return toHotelAdminItem(row);
+  return toHotelAdminItem(row, []);
 }
 
 export async function updateHotel(
@@ -269,10 +329,10 @@ export async function updateHotel(
     .where(and(eq(hotels.cityId, cityId), eq(hotels.id, id)))
     .returning();
 
-  if (row) {
-    clearCityCache(cityId);
-  }
-  return row ? toHotelAdminItem(row) : null;
+  if (!row) return null;
+  clearCityCache(cityId);
+  const assignments = await getRouteAssignmentsByHotel(cityId);
+  return toHotelAdminItem(row, assignments.get(id) ?? []);
 }
 
 export async function deleteHotel(

@@ -13,6 +13,12 @@ import type { HexMap, RegionMeta } from "../lib/coverage";
 import { escapeHtml } from "../lib/coverage";
 import { mapCanvas, mapStatus, mapStatusCard } from "./ui/plan-styles";
 import {
+  formatBags,
+  formatDays,
+  formatRooms,
+  type UnassignedHotel,
+} from "./plan/plan-types";
+import {
   depotLabel,
   getPlanDepots,
   getPlanLaundries,
@@ -41,8 +47,11 @@ type PlanCanvasMapProps = {
   geometries: Record<string, [number, number][]>;
   regions: RegionMeta[];
   hexMap: HexMap;
+  unassignedHotels: UnassignedHotel[];
+  selectedUnassignedId: string | null;
   onSelectRoute: (routeId: string) => void;
   onSelectStop: (routeId: string, hotelId: string) => void;
+  onSelectUnassigned: (hotelId: string) => void;
 };
 
 export type PlanCanvasMapHandle = {
@@ -69,8 +78,11 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
       geometries,
       regions,
       hexMap,
+      unassignedHotels,
+      selectedUnassignedId,
       onSelectRoute,
       onSelectStop,
+      onSelectUnassigned,
     },
     ref,
   ) {
@@ -81,6 +93,7 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
     const depotLayerRef = useRef<Leaflet.LayerGroup | null>(null);
     const routeLayerRef = useRef<Leaflet.LayerGroup | null>(null);
     const stopLayerRef = useRef<Leaflet.LayerGroup | null>(null);
+    const unassignedLayerRef = useRef<Leaflet.LayerGroup | null>(null);
     const allBoundsRef = useRef<Leaflet.LatLngBounds | null>(null);
     const lastFitKeyRef = useRef<string | null>(null);
     const [status, setStatus] = useState<MapStatus>("loading");
@@ -91,8 +104,14 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
       selectedRouteId,
       selectedStopId,
       geometries,
+      unassignedHotels,
+      selectedUnassignedId,
     });
-    const callbacksRef = useRef({ onSelectRoute, onSelectStop });
+    const callbacksRef = useRef({
+      onSelectRoute,
+      onSelectStop,
+      onSelectUnassigned,
+    });
 
     useEffect(() => {
       dataRef.current = {
@@ -101,12 +120,26 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
         selectedRouteId,
         selectedStopId,
         geometries,
+        unassignedHotels,
+        selectedUnassignedId,
       };
-    }, [plan, routes, selectedRouteId, selectedStopId, geometries]);
+    }, [
+      plan,
+      routes,
+      selectedRouteId,
+      selectedStopId,
+      geometries,
+      unassignedHotels,
+      selectedUnassignedId,
+    ]);
 
     useEffect(() => {
-      callbacksRef.current = { onSelectRoute, onSelectStop };
-    }, [onSelectRoute, onSelectStop]);
+      callbacksRef.current = {
+        onSelectRoute,
+        onSelectStop,
+        onSelectUnassigned,
+      };
+    }, [onSelectRoute, onSelectStop, onSelectUnassigned]);
 
     useEffect(() => {
       let cancelled = false;
@@ -144,6 +177,7 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
           depotLayerRef.current = L.layerGroup().addTo(map);
           routeLayerRef.current = L.layerGroup().addTo(map);
           stopLayerRef.current = L.layerGroup().addTo(map);
+          unassignedLayerRef.current = L.layerGroup().addTo(map);
 
           window.setTimeout(() => map?.invalidateSize(), 0);
           if (!cancelled) setStatus("ready");
@@ -164,6 +198,7 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
         regionLayerRef.current = null;
         routeLayerRef.current = null;
         stopLayerRef.current = null;
+        unassignedLayerRef.current = null;
         depotLayerRef.current = null;
       };
     }, []);
@@ -240,15 +275,24 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
       const L = leafletRef.current;
       const routeLayer = routeLayerRef.current;
       const stopLayer = stopLayerRef.current;
+      const unassignedLayer = unassignedLayerRef.current;
       const depotLayer = depotLayerRef.current;
       if (!map || !L || !routeLayer || !stopLayer || !depotLayer) return;
 
       routeLayer.clearLayers();
       stopLayer.clearLayers();
+      unassignedLayer?.clearLayers();
       depotLayer.clearLayers();
 
-      const { plan: currentPlan, routes: currentRoutes, selectedRouteId: selected, selectedStopId: activeStop, geometries: currentGeometries } =
-        dataRef.current;
+      const {
+        plan: currentPlan,
+        routes: currentRoutes,
+        selectedRouteId: selected,
+        selectedStopId: activeStop,
+        geometries: currentGeometries,
+        unassignedHotels: currentUnassigned,
+        selectedUnassignedId: activeUnassigned,
+      } = dataRef.current;
 
       const allBounds = L.latLngBounds([]);
       const depots = getPlanDepots(currentPlan);
@@ -471,12 +515,12 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
             marker.addTo(stopLayer);
           } else {
             const dot = L.circleMarker([stop.lat, stop.lon], {
-              radius: 3,
+              radius: 5,
               color: "#ffffff",
-              weight: 1,
+              weight: 1.5,
               fillColor: route.color,
-              fillOpacity: 0.42,
-              opacity: 0.55,
+              fillOpacity: 0.95,
+              opacity: 1,
             });
             dot.bindTooltip(
               `<b>${escapeHtml(stop.name)}</b><br/><span style="color:${route.color};font-weight:600">${escapeHtml(
@@ -490,6 +534,51 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
             });
             dot.addTo(stopLayer);
           }
+        }
+      }
+
+      if (unassignedLayer && currentUnassigned.length > 0) {
+        for (const hotel of currentUnassigned) {
+          const active = activeUnassigned === hotel.hotelId;
+          const dimmed = selected !== null && !active;
+          const marker = L.marker([hotel.lat, hotel.lon], {
+            icon: L.divIcon({
+              className: "unassigned-hotel-pin-container",
+              html: `
+                <div class="unassigned-hotel-pin ${
+                  active ? "is-active" : ""
+                } ${dimmed ? "is-dimmed" : ""}"><span>+</span></div>
+              `,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12],
+            }),
+            zIndexOffset: active ? 1500 : 800,
+          });
+
+          marker.bindTooltip(
+            `<div class="dispatch-stop-leaflet-tooltip">
+              <div class="tooltip-stop-badge" style="background:#45564c">NOT ON ANY ROUTE</div>
+              <div class="tooltip-stop-title">${escapeHtml(hotel.name)}</div>
+              <div class="tooltip-stop-meta">${escapeHtml(formatDays(hotel.days))} · ${escapeHtml(formatBags(hotel.loadBags))} · ${escapeHtml(formatRooms(hotel.rooms))}</div>
+              ${
+                hotel.regionName
+                  ? `<div class="tooltip-stop-meta">${escapeHtml(hotel.regionName)}</div>`
+                  : ""
+              }
+              <div class="tooltip-stop-load">Click to add this hotel to a route</div>
+            </div>`,
+            {
+              direction: "top",
+              offset: [0, -12],
+              className: "stop-leaflet-tooltip",
+            },
+          );
+
+          marker.on("click", () => {
+            callbacksRef.current.onSelectUnassigned(hotel.hotelId);
+          });
+          marker.addTo(unassignedLayer);
+          allBounds.extend([hotel.lat, hotel.lon]);
         }
       }
 
@@ -519,7 +608,16 @@ const PlanCanvasMap = forwardRef<PlanCanvasMapHandle, PlanCanvasMapProps>(
           }, 0);
         }
       }
-    }, [status, plan, routes, selectedRouteId, selectedStopId, geometries]);
+    }, [
+      status,
+      plan,
+      routes,
+      selectedRouteId,
+      selectedStopId,
+      geometries,
+      unassignedHotels,
+      selectedUnassignedId,
+    ]);
 
     useImperativeHandle(
       ref,
