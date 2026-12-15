@@ -310,7 +310,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
 
           const marker = L.circleMarker([hotel.lat, hotel.lon], {
             radius: 4.2,
-            color: "#FFFDF8",
+            color: "#FFFFFF",
             weight: 1.4,
             opacity: 1,
             fillColor: color,
@@ -648,7 +648,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, CoverageMapProps>(
           marker.setStyle({
             radius: 4.2,
             weight: 1.4,
-            color: "#FFFDF8",
+            color: "#FFFFFF",
             fillOpacity: 0.96,
           });
         }

@@ -33,15 +33,15 @@
 :root {
   @apply [color-scheme:light];
   --bone: #ffffff;
-  --bone-deep: #f1f1ef;
+  --bone-deep: #ececea;
   --paper: #ffffff;
-  --paper-strong: #ffffff;
+  --paper-strong: #f7f7f5;
   --ink: #18241e;
   --ink-soft: #39493f;
   --muted: #6f7a71;
-  --faint: #98a198;
-  --line: #e5e5e2;
-  --line-strong: #d4d4d0;
+  --faint: #7d877f;
+  --line: #dbdbd7;
+  --line-strong: #c2c2bd;
   --green: #2d5b42;
   --green-soft: #eaf2ea;
   --cream: #ffffff;
@@ -343,11 +343,11 @@ select {
 
 .hotels-mini-table td {
   @apply pt-[6px] pr-[10px] pb-[6px] pl-[10px];
-  @apply [border-bottom:1px_solid_#f0ecdf];
+  @apply [border-bottom:1px_solid_#dbdbd7];
 }
 
 .hotels-mini-table tr:hover {
-  @apply bg-[#f7f3e8];
+  @apply bg-[#ececea];
   @apply cursor-pointer;
 }
 
@@ -423,11 +423,11 @@ select {
 
 .hotels-mini-table td {
   @apply pt-[6px] pr-[10px] pb-[6px] pl-[10px];
-  @apply [border-bottom:1px_solid_#f0ecdf];
+  @apply [border-bottom:1px_solid_#dbdbd7];
 }
 
 .hotels-mini-table tr:hover {
-  @apply bg-[#f7f3e8];
+  @apply bg-[#ececea];
   @apply cursor-pointer;
 }
 
