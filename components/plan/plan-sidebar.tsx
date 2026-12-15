@@ -66,7 +66,6 @@ import {
   unassignedList,
   unassignedMeta,
   unassignedSelect,
-  warehouseHint,
 } from "../ui/plan-styles";
 import {
   DAY_VIEW_OPTIONS,
@@ -78,11 +77,9 @@ import {
   shortRouteName,
   type DragState,
   type DropTarget,
-  type PlanMode,
   type UnassignedHotel,
 } from "./plan-types";
 import { PlanRouteCard } from "./plan-route-card";
-import { PlanWarehouseSection } from "./plan-warehouse-section";
 
 type PlanSidebarProps = {
   cityId: string;
@@ -91,7 +88,6 @@ type PlanSidebarProps = {
   currentPlanId: string;
   planList: PlanSummary[];
   planSwitching: boolean;
-  mode: PlanMode;
   view: PlanView;
   viewCounts: Record<PlanView, number>;
   computedById: Map<
@@ -121,7 +117,6 @@ type PlanSidebarProps = {
   selectedUnassignedId: string | null;
   onSwitchPlan: (planId: string) => void;
   onOpenSaveAs: () => void;
-  onChangeMode: (mode: PlanMode) => void;
   onChangeView: (view: PlanView) => void;
   onOpenCreateRoute: () => void;
   onOpenNewFacility: (role: "warehouse" | "laundry") => void;
@@ -172,7 +167,6 @@ export function PlanSidebar({
   currentPlanId,
   planList,
   planSwitching,
-  mode,
   view,
   viewCounts,
   computedById,
@@ -188,7 +182,6 @@ export function PlanSidebar({
   selectedUnassignedId,
   onSwitchPlan,
   onOpenSaveAs,
-  onChangeMode,
   onChangeView,
   onOpenCreateRoute,
   onOpenNewFacility,
@@ -265,73 +258,33 @@ export function PlanSidebar({
       {/* Sidebar Head */}
       <div className={sidebarHead}>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <h2 className={sidebarTitle}>
-            {mode === "plan" ? "Route board" : "Warehouse board"}
-          </h2>
-          {mode === "plan" && (
-            <button
-              type="button"
-              className={newRoute}
-              onClick={onOpenCreateRoute}
-            >
-              <Plus size={12} />
-              New route
-            </button>
-          )}
-          {mode === "plan" ? (
-            <span className={sidebarHint}>
-              {isAllView ? (
-                <>
-                  <GripVertical size={13} />
-                  Drag to reorder
-                </>
-              ) : (
-                <>
-                  <CalendarDays size={13} />
-                  Move hotels by day
-                </>
-              )}
-            </span>
-          ) : (
-            <span className={sidebarHint}>
-              <Warehouse size={13} />
-              Assign routes
-            </span>
-          )}
-
-          {/* Mode switch (mobile / sidebar fallback) */}
-          <div
-            className={modeSwitchSidebar}
-            role="group"
-            aria-label="Editing mode"
+          <h2 className={sidebarTitle}>Route board</h2>
+          <button
+            type="button"
+            className={newRoute}
+            onClick={onOpenCreateRoute}
           >
-            <button
-              type="button"
-              className={mode === "plan" ? modeButtonActive : modeButton}
-              onClick={() => onChangeMode("plan")}
-              aria-pressed={mode === "plan"}
-              title="Edit stops and routes"
-            >
-              <Route size={12} />
-              Plan
-            </button>
-            <button
-              type="button"
-              className={mode === "warehouse" ? modeButtonActive : modeButton}
-              onClick={() => onChangeMode("warehouse")}
-              aria-pressed={mode === "warehouse"}
-              title="Assign routes to warehouses"
-            >
-              <Warehouse size={12} />
-              Warehouse
-            </button>
-          </div>
+            <Plus size={12} />
+            New route
+          </button>
+          <span className={sidebarHint}>
+            {isAllView ? (
+              <>
+                <GripVertical size={13} />
+                Drag to reorder
+              </>
+            ) : (
+              <>
+                <CalendarDays size={13} />
+                Move hotels by day
+              </>
+            )}
+          </span>
         </div>
       </div>
 
       {/* Day Filter Tabs */}
-      {mode === "plan" && (
-        <div
+      <div
           className={dayFilter}
           role="group"
           aria-label="Hotel day view"
@@ -352,12 +305,10 @@ export function PlanSidebar({
               <b>{viewCounts[option.key]}</b>
             </button>
           ))}
-        </div>
-      )}
+      </div>
 
       {/* Routes List */}
-      {mode === "plan" ? (
-        <div className={sidebarRoutes}>
+      <div className={sidebarRoutes}>
           {dragState && draggedStop && (
             <div
               className={
@@ -586,56 +537,6 @@ export function PlanSidebar({
             );
           })}
         </div>
-      ) : (
-        <div className={sidebarRoutesWarehouse}>
-          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line bg-paper-strong">
-            <Link
-              href={`/${cityId}/facilities`}
-              className="text-sm font-medium text-ink-soft hover:text-ink underline"
-            >
-              Manage facilities
-            </Link>
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink text-cream text-sm font-semibold hover:bg-[#273a2f]"
-              onClick={() => onOpenNewFacility("warehouse")}
-            >
-              <Plus size={12} />
-              Add warehouse
-            </button>
-          </div>
-          {depots.map((depot) => {
-            const assigned = plan.routes
-              .map((route) => ({
-                route,
-                computed: computedById.get(route.route_id),
-              }))
-              .filter(({ route }) => routeDepotId(plan, route) === depot.id);
-            const otherDepots = depots.filter(
-              (candidate) => candidate.id !== depot.id,
-            );
-
-            return (
-              <PlanWarehouseSection
-                key={depot.id}
-                depot={depot}
-                isPrimary={depot.id === plan.depot.id}
-                assigned={assigned}
-                otherDepots={otherDepots}
-                selectedRouteId={selectedRouteId}
-                plan={plan}
-                onSelectRoute={onSelectRoute}
-                onAssignDepot={onAssignDepot}
-              />
-            );
-          })}
-          <p className={warehouseHint}>
-            A route and all of its hotels move together. The vehicle starts at
-            the assigned warehouse and returns there after any laundry stop.
-          </p>
-        </div>
-      )}
-
     </aside>
   );
 }
