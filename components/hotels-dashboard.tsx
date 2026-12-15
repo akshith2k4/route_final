@@ -703,11 +703,6 @@ export default function HotelsDashboard({
             <h2 id="hotel-dialog-title">
               {editingId ? "Update hotel details" : "Add a hotel"}
             </h2>
-            <p className="dialog-lede">
-              This updates the hotel master used by the plan canvas and
-              optimizer. Daily bags apply when the hotel runs every day; alternate-day
-              bags apply when it runs on Day 1 only or Day 2 only.
-            </p>
 
             <label className={dialogField}>
               <span>Hotel name</span>
