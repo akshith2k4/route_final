@@ -31,7 +31,6 @@ import {
   shortRouteName,
   type DragState,
   type DropTarget,
-  type PlanMode,
   type SaveState,
   type Toast,
   type UnassignedHotel,
@@ -184,7 +183,6 @@ export default function PlanCanvas({
   const [toast, setToast] = useState<Toast | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [remoteUpdate, setRemoteUpdate] = useState(false);
-  const [mode, setMode] = useState<PlanMode>("plan");
   const [view, setView] = useState<PlanView>("all");
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [createRouteOpen, setCreateRouteOpen] = useState(false);
@@ -952,21 +950,6 @@ export default function PlanCanvas({
     setInspectorOpen(true);
   }, []);
 
-  const changeMode = useCallback(
-    (nextMode: PlanMode) => {
-      if (nextMode === mode) return;
-      setMode(nextMode);
-      if (nextMode === "warehouse") setView("all");
-      setCreateRouteOpen(false);
-      setAddHotelsOpen(false);
-      setDragState(null);
-      setDropTarget(null);
-      setSelectedStopId(null);
-      setSelectedUnassignedId(null);
-    },
-    [mode],
-  );
-
   const changeView = useCallback(
     (nextView: PlanView) => {
       if (nextView === view) return;
@@ -1029,19 +1012,13 @@ export default function PlanCanvas({
       setSelectedStopId(null);
       setSelectedUnassignedId(null);
       // Board clicks only expand/select in place; the summary drawer opens
-      // on explicit request (map click or "Route summary" button), except
-      // in warehouse mode where the inspector is the working surface.
-      if (mode === "warehouse") revealInspector();
+      // on explicit request (map click or "Route summary" button).
     },
-    [mode, revealInspector],
+    [],
   );
 
   const selectStop = useCallback(
     (routeId: string, hotelId: string) => {
-      if (mode === "warehouse") {
-        selectRoute(routeId);
-        return;
-      }
       setSelectedRouteId(routeId);
       setSelectedStopId(hotelId);
       setSelectedUnassignedId(null);
@@ -1050,7 +1027,7 @@ export default function PlanCanvas({
         ?.stops.find((candidate) => candidate.hotel_id === hotelId);
       if (stop) mapRef.current?.focusStop(stop.lat, stop.lon);
     },
-    [mode, selectRoute],
+    [selectRoute],
   );
 
   const openRouteSummary = useCallback(
@@ -1883,8 +1860,6 @@ export default function PlanCanvas({
       <PlanHeader
         cities={cities}
         currentCityId={cityId}
-        mode={mode}
-        onChangeMode={changeMode}
         onUndo={undo}
         canUndo={history.length > 0}
         onRedo={redo}
@@ -1904,7 +1879,6 @@ export default function PlanCanvas({
           currentPlanId={currentPlanId}
           planList={planList}
           planSwitching={planSwitching}
-          mode={mode}
           view={view}
           viewCounts={viewCounts}
           computedById={computedById}
@@ -1920,7 +1894,6 @@ export default function PlanCanvas({
           selectedUnassignedId={selectedUnassignedHotel?.hotelId ?? null}
           onSwitchPlan={(id) => void switchPlan(id)}
           onOpenSaveAs={openSaveAs}
-          onChangeMode={changeMode}
           onChangeView={changeView}
           onOpenCreateRoute={() => setCreateRouteOpen(true)}
           onOpenNewFacility={(role) => {
@@ -1990,7 +1963,6 @@ export default function PlanCanvas({
           cityId={cityId}
           inspectorOpen={inspectorOpen}
           onCloseInspector={() => setInspectorOpen(false)}
-          mode={mode}
           view={view}
           isAllView={isAllView}
           isDayView={isDayView}

@@ -7,7 +7,6 @@ import {
   type PlanView,
 } from "../../lib/plan";
 
-export type PlanMode = "plan" | "warehouse";
 
 export type SaveState = "saved" | "saving" | "error";
 

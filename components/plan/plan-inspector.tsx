@@ -77,7 +77,6 @@ import {
   formatDays,
   formatKm,
   shortRouteName,
-  type PlanMode,
   type UnassignedHotel,
 } from "./plan-types";
 
@@ -85,7 +84,6 @@ type PlanInspectorProps = {
   cityId: string;
   inspectorOpen: boolean;
   onCloseInspector: () => void;
-  mode: PlanMode;
   view: PlanView;
   isAllView: boolean;
   isDayView: boolean;
@@ -162,7 +160,6 @@ export function PlanInspector({
   cityId,
   inspectorOpen,
   onCloseInspector,
-  mode,
   view,
   isAllView,
   isDayView,
@@ -226,7 +223,7 @@ export function PlanInspector({
           <X size={14} />
         </button>
 
-        {mode === "plan" && selectedUnassignedHotel ? (
+        {selectedUnassignedHotel ? (
           <>
             <div className={inspectorHead}>
               <span className={eyebrow}>
@@ -303,8 +300,7 @@ export function PlanInspector({
               </button>
             </div>
           </>
-        ) : mode === "plan" &&
-        selectedStop &&
+        ) : selectedStop &&
         selectedComputed &&
         selectedComputedStop ? (
           <>
@@ -578,9 +574,7 @@ export function PlanInspector({
                 </select>
               </label>
               <p className={inspectorNote}>
-                {mode === "warehouse"
-                  ? `All ${selectedComputed.total_hotels} hotels move with this route. Starts/ends at ${selectedComputed.depot_name}.`
-                  : isAllView || isDailyView
+                {isAllView || isDailyView
                     ? `Starts and ends at ${selectedComputed.depot_name} on both Day 1 and Day 2.`
                     : selectedLaundry
                       ? `Follows ${selectedComputed.depot_name} → hotels → ${selectedLaundry.name} → ${selectedComputed.depot_name}.`
@@ -589,8 +583,7 @@ export function PlanInspector({
             </div>
 
             {/* Vehicle Section */}
-            {mode === "plan" && (
-              <div className={inspectorSection}>
+            <div className={inspectorSection}>
                 <h3>Vehicle</h3>
                 <label className={field}>
                   <span>Assigned vehicle</span>
@@ -664,11 +657,9 @@ export function PlanInspector({
                   </Link>
                 </div>
               </div>
-            )}
 
             {/* Return / Laundry Section */}
-            {mode === "plan" && (
-              <div className={inspectorSection}>
+            <div className={inspectorSection}>
                 <div className="flex items-center justify-between mb-1.5">
                   <h3 className="m-0">Return</h3>
                   <div className="flex items-center gap-2">
@@ -719,7 +710,6 @@ export function PlanInspector({
                       : `Returns straight to ${selectedComputed.depot_name}.`}
                 </p>
               </div>
-            )}
 
             {/* Day Compare or Metrics Grid */}
             {isAllView ? (
@@ -848,7 +838,7 @@ export function PlanInspector({
             </div>
 
             {/* Tools (Add hotels, optimize, focus, delete) */}
-            {mode === "plan" && isAllView && (
+            {isAllView && (
               <div className={inspectorSection}>
                 <h3>Route tools</h3>
                 <div className={inspectorRow}>
@@ -901,9 +891,8 @@ export function PlanInspector({
             </span>
             <h2>Pick a route to begin</h2>
             <p>
-              {mode === "warehouse"
-                ? "Select a route in the warehouse board to see its metrics, or move it to another warehouse."
-                : "Select a route on the left, then drag stops by the grip. Drop a stop on another route to move it."}
+              Select a route on the left, then drag stops by the grip. Drop
+              a stop on another route to move it.
             </p>
           </div>
         )}

@@ -8,20 +8,17 @@ import {
   Redo2,
   RefreshCw,
   RotateCcw,
-  Route,
   Truck,
   Undo2,
   Warehouse,
 } from "lucide-react";
 import CitySwitcher from "../city-switcher";
 import BrandLogo from "../brand-logo";
-import type { PlanMode, SaveState } from "./plan-types";
+import type { SaveState } from "./plan-types";
 
 type PlanHeaderProps = {
   cities: { id: string; name: string }[];
   currentCityId: string;
-  mode: PlanMode;
-  onChangeMode: (mode: PlanMode) => void;
   onUndo: () => void;
   canUndo: boolean;
   onRedo: () => void;
@@ -36,8 +33,6 @@ type PlanHeaderProps = {
 export function PlanHeader({
   cities,
   currentCityId,
-  mode,
-  onChangeMode,
   onUndo,
   canUndo,
   onRedo,
@@ -85,48 +80,10 @@ export function PlanHeader({
       </div>
 
       {/* Plan Title & Mode Switcher */}
-      <div className="flex flex-col items-center justify-self-center gap-0.5 min-w-0 text-center max-[1180px]:hidden">
-        <div className="flex items-center gap-3">
-          <h1 className="font-serif text-[29px] font-normal leading-none tracking-tight text-ink whitespace-nowrap max-[1220px]:text-[24px]">
-            {mode === "plan" ? "Edit the day" : "Assign warehouses"}
-          </h1>
-
-          {/* Mode Switcher */}
-          <div
-            className="flex flex-none gap-0.5 p-1 border border-line rounded-[11px] bg-paper"
-            role="group"
-            aria-label="Editing mode"
-          >
-            <button
-              type="button"
-              className={`inline-flex items-center gap-2 h-[32px] px-3 rounded-[8px] text-[12px] font-bold tracking-wider whitespace-nowrap transition-colors ${
-                mode === "plan"
-                  ? "bg-ink text-cream shadow-sm"
-                  : "text-muted hover:text-ink"
-              }`}
-              onClick={() => onChangeMode("plan")}
-              aria-pressed={mode === "plan"}
-              title="Edit stops and routes"
-            >
-              <Route size={15} />
-              Plan
-            </button>
-            <button
-              type="button"
-              className={`inline-flex items-center gap-2 h-[32px] px-3 rounded-[8px] text-[12px] font-bold tracking-wider whitespace-nowrap transition-colors ${
-                mode === "warehouse"
-                  ? "bg-ink text-cream shadow-sm"
-                  : "text-muted hover:text-ink"
-              }`}
-              onClick={() => onChangeMode("warehouse")}
-              aria-pressed={mode === "warehouse"}
-              title="Assign routes to warehouses"
-            >
-              <Warehouse size={15} />
-              Warehouse
-            </button>
-          </div>
-        </div>
+      <div className="flex items-center justify-self-center min-w-0 text-center max-[780px]:hidden">
+        <h1 className="font-serif text-[23px] font-normal leading-none tracking-tight text-ink">
+          Edit the day
+        </h1>
       </div>
 
       {/* Topbar Actions */}
